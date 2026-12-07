@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom'
 import LoginAccountLine from '@/components/personal/LoginAccountLine'
 import LoginAccountsDialog, { servicesOfGroup } from '@/components/personal/LoginAccountsDialog'
+import ServiceAccountField, { saveServiceAccount } from '@/components/personal/ServiceAccountField'
 import ServiceExtras from '@/components/personal/ServiceExtras'
 import { StyledTile } from '@/components/personal/StyledTiles'
 import ServiceCard from '@/components/ServiceCard'
+import ServiceChip from '@/components/ServiceChip'
 import { api } from '@/lib/api'
 import { getPersonalData, loadPersonalData } from '@/lib/personal'
 import type { LoginAccounts } from '@/lib/login-accounts'
@@ -14,8 +16,8 @@ import type { CardSize, Group, Service } from '@/types'
 vi.mock('@/lib/api', () => ({ api: { call: vi.fn(), getServiceMetrics: vi.fn() } }))
 vi.mock('@/components/ServiceIcon', () => ({ default: () => <span data-testid="icon" /> }))
 
-const games = { id: 'a1', name: 'Juegos', email: 'juegos@example.com', color: '#22c55e' }
-const dev = { id: 'a2', name: 'Developer', email: 'dev@example.com', color: '#0ea5e9' }
+const games = { id: 'a1', email: 'juegos@example.com', color: '#22c55e' }
+const dev = { id: 'a2', email: 'dev@example.com', color: '#0ea5e9' }
 
 const service = (id: string, extra: Partial<Service> = {}): Service => ({
   id,
@@ -79,18 +81,20 @@ beforeEach(async () => {
 })
 
 describe('the email of the account on a tile', () => {
-  it('copies it from the whole line, without opening the service', async () => {
+  it('sits in a frame whose button copies it, without opening the service', async () => {
     const visit = vi.fn()
     render(
       <a href="#service" onClick={visit}>
         <LoginAccountLine account={games} />
       </a>
     )
-    const line = screen.getByRole('button', { name: 'Copy juegos@example.com' })
-    expect(line).toHaveTextContent('juegos@example.com')
-    expect(line).toHaveAttribute('title', 'Juegos · juegos@example.com')
+    const frame = screen.getByRole('button', { name: 'Copy juegos@example.com' })
+    expect(frame).toHaveTextContent('juegos@example.com')
+    expect(frame).toHaveAttribute('title', 'juegos@example.com')
+    expect(frame).toHaveAttribute('data-account-copy', 'box')
+    expect(frame.className).toContain('border')
 
-    fireEvent.click(line)
+    fireEvent.click(frame)
     await screen.findByText('Copied')
     expect(copied).toEqual(['juegos@example.com'])
     expect(visit).not.toHaveBeenCalled()
@@ -103,24 +107,40 @@ describe('the email of the account on a tile', () => {
     await screen.findByText('Could not copy')
   })
 
-  it('as a row names the account and has a button that says what it does', async () => {
-    render(<LoginAccountLine account={dev} variant="row" />)
-    expect(screen.getByText('Developer')).toBeInTheDocument()
+  it('names what the button does where there is room for the word', () => {
+    const { rerender } = render(<LoginAccountLine account={dev} />)
+    expect(screen.queryByText('Copy')).toBeNull()
+    rerender(<LoginAccountLine account={dev} labelled />)
+    expect(screen.getByText('Copy')).toBeInTheDocument()
     expect(screen.getByText('dev@example.com')).toBeInTheDocument()
-    const button = screen.getByRole('button', { name: 'Copy dev@example.com' })
-    expect(button).toHaveTextContent('Copy')
-    fireEvent.click(button)
-    await waitFor(() => expect(button).toHaveTextContent('Copied'))
-    expect(copied).toEqual(['dev@example.com'])
   })
 
-  it('is only shown, with nothing to press, while the tiles are being arranged', () => {
-    const { rerender } = render(<LoginAccountLine account={games} inert />)
+  it('is the button alone where a line of text does not fit', async () => {
+    const visit = vi.fn()
+    render(
+      <a href="#service" onClick={visit}>
+        <LoginAccountLine account={dev} variant="icon" />
+      </a>
+    )
+    const button = screen.getByRole('button', { name: 'Copy dev@example.com' })
+    expect(button).toHaveAttribute('data-account-copy', 'icon')
+    // The email is its tooltip, not text on the tile
+    expect(button).toHaveAttribute('title', 'dev@example.com')
+    expect(screen.queryByText('dev@example.com')).toBeNull()
+    fireEvent.click(button)
+    await screen.findByText('Copied')
+    expect(button).toHaveAttribute('title', 'Copied')
+    expect(copied).toEqual(['dev@example.com'])
+    expect(visit).not.toHaveBeenCalled()
+  })
+
+  it('has nothing to press while the tiles are being arranged', () => {
+    const { rerender, container } = render(<LoginAccountLine account={games} inert />)
     expect(screen.getByText('juegos@example.com')).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
-    rerender(<LoginAccountLine account={games} variant="row" inert />)
-    expect(screen.getByText('juegos@example.com')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).toBeNull()
+    // The button alone is not shown at all
+    rerender(<LoginAccountLine account={games} variant="icon" inert />)
+    expect(container).toBeEmptyDOMElement()
   })
 })
 
@@ -133,10 +153,13 @@ describe('the tiles of a service that has an account', () => {
         isEditMode={edit}
       />
     )
+  const kind = (email: string) =>
+    screen.getByRole('button', { name: `Copy ${email}` }).getAttribute('data-account-copy')
 
-  it('shows the email on a card in the place of its description', async () => {
+  it('shows the email in its frame on a card, in the place of its description', async () => {
     card('steam', '2x1')
     const copy = screen.getByRole('button', { name: 'Copy juegos@example.com' })
+    expect(kind('juegos@example.com')).toBe('box')
     expect(screen.queryByText('About steam')).toBeNull()
     // Inside the link of the card, and it does not follow it
     expect(copy.closest('a')).toHaveAttribute('href', 'https://steam.test/')
@@ -153,34 +176,87 @@ describe('the tiles of a service that has an account', () => {
 
   it('shows it on a large card in the place of the address, with its description', () => {
     card('github', '2x2')
-    expect(screen.getByRole('button', { name: 'Copy dev@example.com' })).toBeInTheDocument()
+    expect(kind('dev@example.com')).toBe('box')
+    expect(screen.getByText('Copy')).toBeInTheDocument()
     expect(screen.getByText('About github')).toBeInTheDocument()
     expect(screen.queryByText('https://github.test/')).toBeNull()
   })
 
-  it('has no room for it on a small card', () => {
+  it('puts the button alone on a small card', () => {
     card('steam', '1x1')
+    expect(kind('juegos@example.com')).toBe('icon')
     expect(screen.queryByText('juegos@example.com')).toBeNull()
   })
 
   it('shows it without a button in edit mode', () => {
-    card('steam', '2x1', true)
+    const { unmount } = card('steam', '2x1', true)
     expect(screen.getByText('juegos@example.com')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Copy/ })).toBeNull()
-  })
-
-  it('adds a row with the account and a button to a detail tile', async () => {
-    render(<StyledTile tileStyle="detail" service={service('github')} openInNewTab={false} />)
-    expect(screen.getByText('Developer')).toBeInTheDocument()
-    expect(screen.getByText('About github')).toBeInTheDocument()
-    const button = screen.getByRole('button', { name: 'Copy dev@example.com' })
-    fireEvent.click(button)
-    await waitFor(() => expect(button).toHaveTextContent('Copied'))
-  })
-
-  it('adds nothing to a detail tile without an account', () => {
-    render(<StyledTile tileStyle="detail" service={service('plex')} openInNewTab={false} />)
+    unmount()
+    card('steam', '1x1', true)
     expect(screen.queryByRole('button', { name: /^Copy/ })).toBeNull()
+  })
+
+  it('puts the button alone in a chip, inside its link', async () => {
+    render(<ServiceChip service={service('steam')} openInNewTab={false} />)
+    const button = screen.getByRole('button', { name: 'Copy juegos@example.com' })
+    expect(kind('juegos@example.com')).toBe('icon')
+    expect(button.closest('a')).toHaveAttribute('href', 'https://steam.test/')
+    fireEvent.click(button)
+    await screen.findByText('Copied')
+    expect(copied).toEqual(['juegos@example.com'])
+  })
+
+  it('leaves a chip without an account, or in edit mode, as it was', () => {
+    const { unmount } = render(<ServiceChip service={service('plex')} openInNewTab={false} />)
+    expect(screen.queryByRole('button')).toBeNull()
+    unmount()
+    render(<ServiceChip service={service('steam')} openInNewTab={false} isEditMode />)
+    expect(screen.queryByRole('button', { name: /^Copy/ })).toBeNull()
+  })
+
+  // Every style: the frame where a line of text fits, the button alone where not
+  it.each([
+    ['list', 'box'],
+    ['banner', 'box'],
+    ['detail', 'box'],
+    ['actions', 'box'],
+    // A compact tile on its own is the wide one
+    ['compact', 'box'],
+    ['icons', 'icon'],
+    ['monitor', 'icon'],
+    ['pill', 'icon'],
+    ['status', 'icon'],
+  ] as const)('%s: shows the email as a %s', async (style, shape) => {
+    render(<StyledTile tileStyle={style} service={service('github')} openInNewTab={false} />)
+    const button = screen.getByRole('button', { name: 'Copy dev@example.com' })
+    expect(button).toHaveAttribute('data-account-copy', shape)
+    fireEvent.click(button)
+    await waitFor(() => expect(copied).toEqual(['dev@example.com']))
+  })
+
+  it.each([
+    'list',
+    'banner',
+    'detail',
+    'actions',
+    'icons',
+    'compact',
+    'monitor',
+    'pill',
+    'status',
+  ] as const)('%s: adds nothing to a tile without an account', (style) => {
+    render(<StyledTile tileStyle={style} service={service('plex')} openInNewTab={false} />)
+    expect(screen.queryByRole('button', { name: /^Copy dev|^Copy juegos/ })).toBeNull()
+    expect(document.querySelector('[data-account-copy]')).toBeNull()
+  })
+
+  it('keeps the description of a detail tile, and says "Copy" on its button', () => {
+    render(<StyledTile tileStyle="detail" service={service('github')} openInNewTab={false} />)
+    expect(screen.getByText('About github')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('button', { name: 'Copy dev@example.com' })).getByText('Copy')
+    ).toBeInTheDocument()
   })
 })
 
@@ -209,6 +285,8 @@ describe('the dialog of the accounts', () => {
     return onClose
   }
   const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  const email = (n: number, value: string) =>
+    fireEvent.change(screen.getByLabelText(`Email of account ${n}`), { target: { value } })
 
   it('knows the services of a group: its own, those of its sections, and the loose ones of the default', () => {
     expect(servicesOfGroup(juegos, parents, services)).toEqual(['steam', 'epic'])
@@ -216,42 +294,36 @@ describe('the dialog of the accounts', () => {
     expect(servicesOfGroup(inicio, parents, services)).toEqual(['plex'])
   })
 
-  it('lists the accounts with how many services use each', () => {
+  it('lists the accounts by their email, with how many services use each, and asks for no label', () => {
     open()
     const dialog = screen.getByRole('dialog', { name: 'Sign-in accounts' })
-    expect(within(dialog).getByLabelText('Label of account 1')).toHaveValue('Juegos')
+    expect(within(dialog).getByLabelText('Email of account 1')).toHaveValue('juegos@example.com')
     expect(within(dialog).getByLabelText('Email of account 2')).toHaveValue('dev@example.com')
+    expect(within(dialog).queryByLabelText(/^Label/)).toBeNull()
     expect(within(dialog).getAllByText('1 service')).toHaveLength(2)
     expect(within(dialog).getByText(/No passwords are kept here/)).toBeInTheDocument()
   })
 
-  it('adds an account, and only saves what is a label and an email', async () => {
+  it('adds an account, and only saves what is an email that is not there already', async () => {
     const onClose = open()
     fireEvent.click(screen.getByRole('button', { name: 'Add account' }))
     save()
-    expect(screen.getByRole('status')).toHaveTextContent('Every account needs a label.')
-    fireEvent.change(screen.getByLabelText('Label of account 3'), {
-      target: { value: ' Auxiliar ' },
-    })
-    fireEvent.change(screen.getByLabelText('Email of account 3'), {
-      target: { value: 'aux@example' },
-    })
+    expect(screen.getByRole('status')).toHaveTextContent('Every account needs an email address.')
+    email(3, 'aux@example')
     save()
     expect(screen.getByRole('status')).toHaveTextContent('“aux@example” is not an email address.')
+    email(3, 'JUEGOS@example.com')
+    save()
+    expect(screen.getByRole('status')).toHaveTextContent('“JUEGOS@example.com” is there twice.')
     expect(sent).toEqual([])
 
-    fireEvent.change(screen.getByLabelText('Email of account 3'), {
-      target: { value: 'aux@example.com' },
-    })
+    email(3, ' aux@example.com ')
     save()
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(sent).toHaveLength(1)
     expect(sent[0].accounts).toHaveLength(3)
-    expect(sent[0].accounts[2]).toMatchObject({
-      id: 'a3',
-      name: 'Auxiliar',
-      email: 'aux@example.com',
-    })
+    expect(sent[0].accounts[2]).toMatchObject({ id: 'a3', email: 'aux@example.com' })
+    expect(sent[0].accounts[2]).not.toHaveProperty('name')
     expect(sent[0].accounts[2].color).toMatch(/^#[0-9a-f]{6}$/)
     expect(sent[0].services).toEqual({ steam: 'a1', github: 'a2' })
     expect(getPersonalData().accounts.accounts).toHaveLength(3)
@@ -261,6 +333,11 @@ describe('the dialog of the accounts', () => {
     open()
     const assign = () => screen.getByRole('button', { name: /^Assign to its/ })
     expect(assign()).toBeDisabled()
+    expect(
+      within(screen.getByLabelText('Account'))
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual(['No account', 'juegos@example.com', 'dev@example.com'])
     fireEvent.change(screen.getByLabelText('Tab or section'), { target: { value: 'juegos' } })
     fireEvent.change(screen.getByLabelText('Account'), { target: { value: 'a2' } })
     expect(assign()).toHaveTextContent('Assign to its 2 services')
@@ -291,6 +368,18 @@ describe('the dialog of the accounts', () => {
     expect(sent[0].services).toEqual({ github: 'a2' })
   })
 
+  it('keeps the label an account had from before, without showing it', async () => {
+    stored = { ...stored, accounts: [{ ...games, name: 'Juegos' }, dev] }
+    await act(() => loadPersonalData(true))
+    open()
+    expect(screen.queryByDisplayValue('Juegos')).toBeNull()
+    email(2, 'developer@example.com')
+    save()
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0].accounts[0]).toMatchObject({ id: 'a1', name: 'Juegos' })
+    expect(sent[0].accounts[1].email).toBe('developer@example.com')
+  })
+
   it('forgets the services that no longer exist when it saves', async () => {
     stored = { ...stored, services: { ...stored.services, deleted: 'a1' } }
     await act(() => loadPersonalData(true))
@@ -318,27 +407,68 @@ describe('the dialog of the accounts', () => {
   })
 })
 
-describe('the account of one service, on its page', () => {
-  it('is chosen from the accounts and saved at once', async () => {
+describe('the account of one service', () => {
+  const options = (select: HTMLElement) =>
+    within(select)
+      .getAllByRole('option')
+      .map((option) => option.textContent)
+
+  it('is picked in its form from the accounts that are registered', () => {
+    const onChoice = vi.fn()
+    const { rerender } = render(
+      <ServiceAccountField serviceId="steam" choice={null} onChoice={onChoice} />
+    )
+    const select = screen.getByLabelText('Sign-in account')
+    // Untouched, it shows the account the service has
+    expect(select).toHaveValue('a1')
+    expect(options(select)).toEqual(['None', 'juegos@example.com', 'dev@example.com'])
+    fireEvent.change(select, { target: { value: 'a2' } })
+    expect(onChoice).toHaveBeenCalledWith('a2')
+    // Nothing is saved by choosing: the form saves it with the service
+    expect(sent).toEqual([])
+    rerender(<ServiceAccountField serviceId="steam" choice="" onChoice={onChoice} />)
+    expect(screen.getByLabelText('Sign-in account')).toHaveValue('')
+  })
+
+  it('starts with none for a service that is being created', () => {
+    render(<ServiceAccountField choice={null} onChoice={() => {}} />)
+    expect(screen.getByLabelText('Sign-in account')).toHaveValue('')
+  })
+
+  it('says there are none to pick from, and where the list is kept', async () => {
+    stored = { v: 1, accounts: [], services: {} }
+    await act(() => loadPersonalData(true))
+    render(<ServiceAccountField serviceId="steam" choice={null} onChoice={() => {}} />)
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.getByText('No accounts registered yet.')).toBeInTheDocument()
+    expect(screen.getByText(/edit mode → Dashboard → Sign-in accounts/)).toBeInTheDocument()
+  })
+
+  it('is saved once the service is, and only when it changes something', async () => {
+    // Untouched, or the account it already has
+    await expect(saveServiceAccount('steam', null)).resolves.toBe(true)
+    await expect(saveServiceAccount('steam', 'a1')).resolves.toBe(true)
+    await expect(saveServiceAccount('plex', '')).resolves.toBe(true)
+    expect(sent).toEqual([])
+
+    await act(async () => {
+      await expect(saveServiceAccount('plex', 'a2')).resolves.toBe(true)
+    })
+    expect(sent[0].services).toEqual({ steam: 'a1', github: 'a2', plex: 'a2' })
+    await act(async () => {
+      await expect(saveServiceAccount('steam', '')).resolves.toBe(true)
+    })
+    expect(sent[1].services).toEqual({ github: 'a2', plex: 'a2' })
+  })
+
+  it('can also be changed on its page, saved at once', async () => {
     render(<ServiceExtras service={service('plex')} />)
     const select = await screen.findByLabelText('Sign-in account')
     expect(select).toHaveValue('')
-    expect(
-      within(select)
-        .getAllByRole('option')
-        .map((option) => option.textContent)
-    ).toEqual(['None', 'Juegos · juegos@example.com', 'Developer · dev@example.com'])
+    expect(options(select)).toEqual(['None', 'juegos@example.com', 'dev@example.com'])
     fireEvent.change(select, { target: { value: 'a1' } })
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0].services).toEqual({ steam: 'a1', github: 'a2', plex: 'a1' })
     await waitFor(() => expect(screen.getByLabelText('Sign-in account')).toHaveValue('a1'))
-  })
-
-  it('says where accounts are created when there are none', async () => {
-    stored = { v: 1, accounts: [], services: {} }
-    await act(() => loadPersonalData(true))
-    render(<ServiceExtras service={service('plex')} />)
-    expect(await screen.findByText(/Accounts are created in edit mode/)).toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: 'Sign-in account' })).toBeNull()
   })
 })

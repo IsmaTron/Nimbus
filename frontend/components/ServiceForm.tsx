@@ -17,6 +17,7 @@ import { useConfigFile } from '@/hooks/useConfigFile'
 import { canEdit } from '@/lib/config-file'
 import { ReadOnlyNote } from '@/components/ConfigFileBanner'
 import BoardSelect from '@/components/boards/BoardSelect'
+import ServiceAccountField, { saveServiceAccount } from '@/components/personal/ServiceAccountField'
 
 interface ServiceFormProps {
   // Edits this service when set, otherwise creates a new one
@@ -66,6 +67,8 @@ export default function ServiceForm({
   const [groupsLoading, setGroupsLoading] = useState(true)
   // Another board moves the service there, out of its group; '' stays
   const [moveTo, setMoveTo] = useState('')
+  // Personal fork: the account it is signed in to with; null until chosen here
+  const [accountChoice, setAccountChoice] = useState<string | null>(null)
 
   const [formData, setFormData] = useState({
     name: service?.name ?? '',
@@ -198,6 +201,8 @@ export default function ServiceForm({
         setError(response.error?.message || t('errors.saveFailed'))
         return
       }
+      // Personal fork: the account goes with the service once it has an ID
+      await saveServiceAccount(response.data.id, accountChoice)
       onSaved(response.data)
     } catch (error) {
       console.error('Failed to save service:', error)
@@ -346,6 +351,14 @@ export default function ServiceForm({
               disabled={isSaving}
             />
           </div>
+
+          {/* Personal fork: which registered account it is signed in to with */}
+          <ServiceAccountField
+            serviceId={service?.id}
+            choice={accountChoice}
+            onChoice={setAccountChoice}
+            disabled={isSaving}
+          />
 
           {/* Monitoring Toggle */}
           <Toggle

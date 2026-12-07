@@ -1,14 +1,15 @@
 // Personal fork (docs/PERSONAL.md): the accounts the user signs in to their
-// services with. A label, an email and a color each, and which service uses
-// which. Never a password: that is what a password manager is for. The
-// server keeps them as one document per user and does not look inside.
+// services with. An email and a color each, and which service uses which.
+// Never a password: that is what a password manager is for. The server
+// keeps them as one document per user and does not look inside.
 
 export interface LoginAccount {
   id: string
-  // A short label: Games, Personal
-  name: string
   email: string
   color: string
+  // A label, from when accounts had one, or given through the MCP tools.
+  // The dashboard no longer asks for it or shows it.
+  name?: string
 }
 
 export interface LoginAccounts {
@@ -59,13 +60,14 @@ export function parseAccounts(document: unknown): LoginAccounts {
     if (!id || ids.has(id) || !email) continue
     ids.add(id)
     const color = text(account.color)
+    const name = text(account.name).slice(0, MAX_ACCOUNT_NAME)
     read.push({
       id,
-      name: text(account.name).slice(0, MAX_ACCOUNT_NAME) || email,
       email: email.slice(0, MAX_ACCOUNT_EMAIL),
       color: /^#[0-9a-f]{6}$/i.test(color)
         ? color
         : ACCOUNT_COLORS[read.length % ACCOUNT_COLORS.length],
+      ...(name && { name }),
     })
   }
   const used: Record<string, string> = {}

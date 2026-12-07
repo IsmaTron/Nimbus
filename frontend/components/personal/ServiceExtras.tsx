@@ -287,7 +287,7 @@ export default function ServiceExtras({ service }: { service: Service }) {
                 <option value="">{tAccount('none')}</option>
                 {accounts.accounts.map((account) => (
                   <option key={account.id} value={account.id}>
-                    {account.name} · {account.email}
+                    {account.email}
                   </option>
                 ))}
               </select>

@@ -10,7 +10,6 @@ import {
   ACCOUNT_COLORS,
   MAX_ACCOUNTS,
   MAX_ACCOUNT_EMAIL,
-  MAX_ACCOUNT_NAME,
   accountUse,
   assignAccount,
   newAccountId,
@@ -46,9 +45,11 @@ export function servicesOfGroup(
     .map((service) => service.id)
 }
 
-// Personal fork (docs/PERSONAL.md): the accounts the user signs in to their
-// services with, and a way to give one to every service of a group at once.
-// Nothing is saved until "Save"; one service at a time is set on its page.
+// Personal fork (docs/PERSONAL.md): the index of the accounts the user signs
+// in to their services with: an email and a color each. Which service uses
+// which is said service by service, in the form of each one; here there is
+// also a way to give one to every service of a group at once. Nothing is
+// saved until "Save".
 export default function LoginAccountsDialog({
   groups,
   parents,
@@ -98,7 +99,6 @@ export default function LoginAccountsDialog({
       ...doc.accounts,
       {
         id: newAccountId(doc.accounts),
-        name: '',
         email: '',
         color: ACCOUNT_COLORS[doc.accounts.length % ACCOUNT_COLORS.length],
       },
@@ -111,19 +111,24 @@ export default function LoginAccountsDialog({
   }
 
   const save = async () => {
-    const accounts = doc.accounts.map((account) => ({
-      ...account,
-      name: account.name.trim(),
-      email: account.email.trim(),
-    }))
-    if (accounts.some((account) => !account.name)) {
-      setNote({ text: t('errorName'), error: true })
-      return
-    }
+    const accounts = doc.accounts.map((account) => ({ ...account, email: account.email.trim() }))
     const wrong = accounts.find((account) => !validEmail(account.email))
     if (wrong) {
-      setNote({ text: t('errorEmail', { email: wrong.email }), error: true })
+      setNote({
+        text: t(wrong.email ? 'errorEmail' : 'errorEmpty', { email: wrong.email }),
+        error: true,
+      })
       return
+    }
+    // The same address twice would be two entries nobody can tell apart
+    const seen = new Set<string>()
+    for (const account of accounts) {
+      const key = account.email.toLowerCase()
+      if (seen.has(key)) {
+        setNote({ text: t('errorRepeated', { email: account.email }), error: true })
+        return
+      }
+      seen.add(key)
     }
     setSaving(true)
     const saved = await saveAccounts(withAccounts(doc, accounts))
@@ -177,15 +182,6 @@ export default function LoginAccountsDialog({
                   onChange={(e) => change(account.id, { color: e.target.value })}
                   aria-label={t('colorOf', { n: index + 1 })}
                   className="border-card-border h-9 w-9 shrink-0 cursor-pointer rounded-md border bg-transparent p-0.5"
-                />
-                <input
-                  type="text"
-                  value={account.name}
-                  maxLength={MAX_ACCOUNT_NAME}
-                  onChange={(e) => change(account.id, { name: e.target.value })}
-                  placeholder={t('namePlaceholder')}
-                  aria-label={t('nameOf', { n: index + 1 })}
-                  className={`${inputClass} !w-32 shrink-0`}
                 />
                 <input
                   type="email"
@@ -262,7 +258,7 @@ export default function LoginAccountsDialog({
                     <option value="">{t('none')}</option>
                     {doc.accounts.map((account) => (
                       <option key={account.id} value={account.id}>
-                        {account.name || account.email || account.id}
+                        {account.email || `#${doc.accounts.indexOf(account) + 1}`}
                       </option>
                     ))}
                   </select>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import '@testing-library/jest-dom'
 import ServiceForm from '@/components/ServiceForm'
@@ -14,6 +14,8 @@ vi.mock('@/lib/api', () => ({
     getGroups: vi.fn(),
     getIntegrations: vi.fn(),
     getIntegrationKinds: vi.fn(),
+    // Personal fork: the sign-in accounts come through the generic call
+    call: vi.fn(),
   },
 }))
 
@@ -53,6 +55,17 @@ const service: Service = {
 const fill = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
+// Personal fork: the accounts the user has registered, and what was saved
+const accounts = {
+  v: 1,
+  accounts: [
+    { id: 'a1', email: 'games@example.com', color: '#22c55e' },
+    { id: 'a2', email: 'dev@example.com', color: '#0ea5e9' },
+  ],
+  services: {},
+}
+let accountsSent: unknown[] = []
+
 describe('ServiceForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -62,6 +75,14 @@ describe('ServiceForm', () => {
     })
     vi.mocked(api.getIntegrations).mockResolvedValue({ data: [] })
     vi.mocked(api.getIntegrationKinds).mockResolvedValue({ data: [] })
+    accountsSent = []
+    vi.mocked(api.call).mockImplementation(async (endpoint: string, init?: RequestInit) => {
+      if (endpoint !== '/login-accounts') {
+        return { data: (endpoint.startsWith('/groups/') ? {} : []) as never }
+      }
+      if (init?.method === 'PUT') accountsSent.push(JSON.parse(String(init.body)))
+      return { data: (init?.method === 'PUT' ? { saved: true } : accounts) as never }
+    })
   })
 
   it('creates a service in the preselected group', async () => {
@@ -181,5 +202,58 @@ describe('ServiceForm', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Network down')
     expect(screen.getByText('Save Changes')).toBeEnabled()
+  })
+
+  // Personal fork (docs/PERSONAL.md)
+  describe('the sign-in account', () => {
+    const pick = async (accountId: string) => {
+      const select = await screen.findByLabelText('Sign-in account')
+      await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(3))
+      fireEvent.change(select, { target: { value: accountId } })
+    }
+
+    it('is chosen from the registered accounts and saved once the service is', async () => {
+      vi.mocked(api.updateService).mockResolvedValue({ data: service })
+      const onSaved = vi.fn(() => expect(accountsSent).toHaveLength(1))
+      render(<ServiceForm service={service} onSaved={onSaved} />)
+      await pick('a2')
+      expect(accountsSent).toEqual([])
+      fireEvent.click(screen.getByText('Save Changes'))
+      await waitFor(() => expect(onSaved).toHaveBeenCalledWith(service))
+      expect(accountsSent).toEqual([{ ...accounts, services: { [service.id]: 'a2' } }])
+    })
+
+    it('goes to the service that was just created', async () => {
+      const created = { ...service, id: 'new' }
+      vi.mocked(api.createService).mockResolvedValue({ data: created })
+      const onSaved = vi.fn()
+      render(<ServiceForm onSaved={onSaved} />)
+      fill(/Service Name/, 'Plex')
+      fill(/Service URL/, 'https://plex.test')
+      await pick('a1')
+      fireEvent.click(screen.getByText('Create Service'))
+      await waitFor(() => expect(onSaved).toHaveBeenCalledWith(created))
+      expect(accountsSent).toHaveLength(1)
+      expect(accountsSent[0]).toMatchObject({ services: { new: 'a1' } })
+    })
+
+    it('is left alone when the field is not touched, or the service is not saved', async () => {
+      vi.mocked(api.updateService).mockResolvedValue({ data: service })
+      const onSaved = vi.fn()
+      const { unmount } = render(<ServiceForm service={service} onSaved={onSaved} />)
+      await screen.findByLabelText('Sign-in account')
+      fireEvent.click(screen.getByText('Save Changes'))
+      await waitFor(() => expect(onSaved).toHaveBeenCalled())
+      expect(accountsSent).toEqual([])
+      unmount()
+
+      vi.mocked(api.updateService).mockResolvedValue({ error: { message: 'nope' } })
+      render(<ServiceForm service={service} onSaved={onSaved} />)
+      await pick('a1')
+      fireEvent.click(screen.getByText('Save Changes'))
+      await screen.findByText('nope')
+      expect(accountsSent).toEqual([])
+      expect(onSaved).toHaveBeenCalledTimes(1)
+    })
   })
 })
