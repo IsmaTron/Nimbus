@@ -7,6 +7,7 @@ import type { CardScale, Service } from '@/types'
 import { getStatusBgColor } from '@/lib/status-utils'
 import ServiceIcon from '@/components/ServiceIcon'
 import { useServiceDetail } from '@/components/ServiceHoverDetail'
+import LoginAccountLine, { useLoginAccount } from '@/components/personal/LoginAccountLine'
 
 interface ServiceChipProps {
   service: Service
@@ -45,6 +46,8 @@ export default function ServiceChip({
   const status = monitored ? t(`status.${service.status}`) : t('status.notMonitored')
   // URL, latency, uptime and last error, on hover, focus or a long press
   const detail = useServiceDetail(service, monitored, !isEditMode)
+  // Personal fork: the email this service is signed in to with
+  const account = useLoginAccount(service.id)
 
   const baseClasses = `glass-card border-card-border flex max-w-full items-center rounded-full border transition-all ${scaleClasses[cardScale]}`
 
@@ -52,6 +55,8 @@ export default function ServiceChip({
     <>
       <ServiceIcon service={service} size="xs" className="shrink-0" />
       <span className="text-text-primary truncate font-medium">{service.name}</span>
+      {/* Personal fork: no room for the email, so the button that copies it */}
+      {account && <LoginAccountLine account={account} variant="icon" inert={isEditMode} />}
       <span
         className={`h-2 w-2 shrink-0 rounded-full ${monitored ? getStatusBgColor(service.status) : 'bg-gray-400'}`}
         aria-hidden="true"

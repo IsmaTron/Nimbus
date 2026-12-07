@@ -206,6 +206,32 @@ function Sortable({
 
 const box = 'glass-card border-card-border border'
 
+// The email the service is signed in to with: in its frame where a line of
+// text fits, as the button alone where it does not
+function Account({
+  props,
+  variant,
+  labelled,
+  className,
+}: {
+  props: TileProps
+  variant?: 'box' | 'icon'
+  labelled?: boolean
+  className?: string
+}) {
+  const account = useLoginAccount(props.service.id)
+  if (!account) return null
+  return (
+    <LoginAccountLine
+      account={account}
+      variant={variant}
+      labelled={labelled}
+      inert={!!props.edit}
+      className={className}
+    />
+  )
+}
+
 // ---------------------------------------------------------------- styles
 
 // One row each: icon, name, what it is, status
@@ -219,6 +245,7 @@ function ListTile(props: TileProps) {
       <span className="text-text-muted ml-auto min-w-0 truncate pl-2 text-xs">
         {service.description}
       </span>
+      <Account props={props} className="max-w-[45%] shrink-0" />
       <StatusDot service={service} monitored={monitored} />
     </LinkTile>
   )
@@ -237,6 +264,7 @@ function IconTile(props: TileProps) {
       <span className="text-text-primary line-clamp-2 text-xs font-medium break-words">
         {service.name}
       </span>
+      <Account props={props} variant="icon" className="absolute top-1.5 left-1.5" />
       {monitored && (
         <span className="absolute top-2 right-2 flex">
           <StatusDot service={service} monitored />
@@ -281,6 +309,11 @@ function CompactTile({
           <span className="text-text-secondary block truncate text-xs">{service.description}</span>
         )}
       </span>
+      <Account
+        props={props}
+        variant={wide ? 'box' : 'icon'}
+        className={wide ? 'max-w-[45%] shrink-0' : ''}
+      />
       <StatusDot service={service} monitored={monitored} />
     </LinkTile>
   )
@@ -352,6 +385,7 @@ function MonitorTile(props: TileProps) {
           </span>
         )}
       </span>
+      <Account props={props} variant="icon" />
       {monitored && typeof service.response_time === 'number' && service.status === 'online' && (
         <span
           className={`shrink-0 text-xs tabular-nums ${getResponseTimeColor(service.response_time)}`}
@@ -398,6 +432,7 @@ function BannerTile(props: TileProps) {
           <span className="text-text-secondary block truncate text-sm">{service.description}</span>
         )}
       </span>
+      <Account props={props} labelled className="max-w-[40%] shrink-0" />
       <StatusText service={service} monitored={monitored} />
     </LinkTile>
   )
@@ -434,6 +469,7 @@ function PillTile(props: TileProps) {
       className="personal-pill flex max-w-full items-center gap-2 rounded-full border px-3 py-1 text-sm"
     >
       <span className="text-text-primary truncate font-medium">{service.name}</span>
+      <Account props={props} variant="icon" />
       {monitored && <StatusDot service={service} monitored />}
     </LinkTile>
   )
@@ -455,6 +491,7 @@ function StatusTile(props: TileProps) {
         {service.name}
       </span>
       <ServiceBadges serviceId={service.id} />
+      <Account props={props} variant="icon" className="!h-5 !w-5" />
     </LinkTile>
   )
 }
@@ -478,7 +515,6 @@ function Tags({ serviceId }: { serviceId: string }) {
 // tags and where it goes
 function DetailTile(props: TileProps) {
   const { service, monitored } = props
-  const account = useLoginAccount(service.id)
   return (
     <LinkTile {...props} className={`${box} flex h-full min-w-0 gap-3 rounded-xl p-4`}>
       <ServiceIcon service={service} size="s" className="shrink-0" />
@@ -495,15 +531,8 @@ function DetailTile(props: TileProps) {
         )}
         <Tags serviceId={service.id} />
         <span className="text-text-muted truncate text-xs">{hostOf(service.url)}</span>
-        {/* The account it is signed in to with, and a button to copy its email */}
-        {account && (
-          <LoginAccountLine
-            account={account}
-            variant="row"
-            inert={!!props.edit}
-            className="mt-auto"
-          />
-        )}
+        {/* The email it is signed in to with, in its frame, with the button that copies it */}
+        <Account props={props} labelled className="mt-auto" />
       </span>
     </LinkTile>
   )
@@ -525,7 +554,10 @@ function FeaturedTile(props: TileProps) {
       {service.description && (
         <span className="text-text-secondary line-clamp-3 text-sm">{service.description}</span>
       )}
-      <span className="text-text-muted mt-auto truncate text-xs">{hostOf(service.url)}</span>
+      <span className="mt-auto flex min-w-0 flex-col gap-2">
+        <Account props={props} labelled />
+        <span className="text-text-muted truncate text-xs">{hostOf(service.url)}</span>
+      </span>
     </LinkTile>
   )
 }
@@ -564,6 +596,7 @@ function TableRow({ service, monitored, openInNewTab, edit }: TileProps) {
         <Tags serviceId={service.id} />
       </span>
       <span role="cell" className="flex items-center justify-end gap-2">
+        <Account props={{ service, monitored, openInNewTab, edit }} variant="icon" />
         <StatusText service={service} monitored={monitored} />
       </span>
       {!edit && detail.popover}
@@ -667,6 +700,7 @@ function ActionsTile({ service, monitored, openInNewTab, edit }: TileProps) {
         {head}
       </a>
       {detail.popover}
+      <Account props={{ service, monitored, openInNewTab, edit }} labelled />
       <div className="flex flex-wrap items-center gap-1.5">
         <a href={service.url} target="_blank" rel="noopener noreferrer" className={button}>
           <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" aria-hidden="true" />

@@ -55,7 +55,7 @@ Todo el cableado está en `backend/internal/personal/personal.go`; `main.go` sol
 | 24 | Barra de pestañas en varias filas o como barra lateral | Modo edición → «Panel» → «Pestañas» |
 | 25 | Barra de edición: todo lo del modo edición en una barra con tres menús | Modo edición, en la vista de pestañas |
 | 26 | Fondo con un degradado hecho del color del grupo de la pestaña abierta | Modo edición → «Panel» → «Fondo» |
-| 27 | Cuentas de acceso: el correo con el que se entra en cada servicio, en su tarjeta y con botón de copiar | Modo edición → «Panel» → «Cuentas de acceso…» |
+| 27 | Cuentas de acceso: el correo con el que se entra en cada servicio, en su tarjeta, en un marco con botón de copiar | Índice en modo edición → «Panel» → «Cuentas de acceso…»; se elige en el formulario de cada servicio |
 
 ### 1. Sesión de «Recordarme»
 
@@ -156,7 +156,7 @@ El servidor MCP del autor (`/mcp`, ver [MCP.md](MCP.md)) deja a un asistente lee
 | `create_group`, `update_group` | Crear una pestaña o una sección dentro de una; cambiar nombre, color, estilo de mosaico o comprobación |
 | `move_group` | Meter un grupo en una pestaña como sección, sacarlo como pestaña propia, o cambiar el orden |
 | `set_layout`, `remove_layout` | Guardar el diseño libre de una pestaña (sustituye el documento entero) o quitarlo |
-| `get_login_accounts` | Las cuentas de acceso (función 27): etiqueta, correo y los servicios que usan cada una |
+| `get_login_accounts` | Las cuentas de acceso (función 27): el correo de cada una y los servicios que la usan |
 | `set_login_accounts` | Sustituir la lista de cuentas. Las que conservan su `id` conservan sus servicios; las que faltan se quitan |
 | `assign_login_account` | Decir con qué cuenta se entra en unos servicios (hasta 100 por llamada) o en todos los de una pestaña o sección; sin cuenta, se la quita |
 | `delete_service`, `delete_group` | Borrar. **Apagadas** salvo que se pidan (abajo) |
@@ -296,7 +296,7 @@ Detalles:
 - **A qué sección pertenece una tarjeta** sigue siendo su grupo. Si se mueve o se borra por otro lado, el diseño se ajusta solo: lo que ya no está pierde su celda y lo nuevo ocupa el primer hueco.
 - **Pantallas estrechas** (menos de 640 px de ancho del panel): las secciones se apilan y las tarjetas se leen por filas, a una o dos columnas. No hay una segunda colocación que mantener; en esas pantallas el modo edición solo deja editar o borrar tarjetas.
 - **Widgets como secciones.** El widget sigue perteneciendo a su grupo; solo cambia dónde se dibuja, así que al quitar la casilla vuelve a su sitio. En una sección de widget no cabe nada más: no se le sueltan tarjetas ni notas, y su tarjeta no se saca arrastrando.
-- **Secciones con otro estilo de mosaico** (lista, chips, detalle…): empiezan en **«Fluida»**: el estilo coloca sus tarjetas solo, como en la rejilla de siempre, y cuenta sus columnas por el ancho de la sección (función 21). El botón de modo de su rótulo da la vuelta «Fluida» → «Ordenada» → «Libre» → «Fluida». En «Ordenada» y «Libre» cada tarjeta tiene su celda, como las de cualquier otra sección: se mueve, se redimensiona, se fija y se deshace igual, dibujada en su estilo. Las filas tienen la altura que pide el estilo (40 px un chip, 136 px una tarjeta de detalle, para que quepa la fila de su cuenta de acceso), no la de las tarjetas. Una tarjeta que cambia a una sección de otro estilo toma el tamaño propio de ese estilo. Al volver a «Fluida» se olvidan las celdas (se recuperan con deshacer). Los estilos que son una sola pieza —tabla, dock y destacada— solo tienen «Fluida». En «Fluida» las tarjetas reciben otras arrastradas (la tarjeta cambia de grupo y pierde su celda), se reordenan arrastrando dentro de la sección y se sueltan en otra sección del diseño o en la barra de pestañas.
+- **Secciones con otro estilo de mosaico** (lista, chips, detalle…): empiezan en **«Fluida»**: el estilo coloca sus tarjetas solo, como en la rejilla de siempre, y cuenta sus columnas por el ancho de la sección (función 21). El botón de modo de su rótulo da la vuelta «Fluida» → «Ordenada» → «Libre» → «Fluida». En «Ordenada» y «Libre» cada tarjeta tiene su celda, como las de cualquier otra sección: se mueve, se redimensiona, se fija y se deshace igual, dibujada en su estilo. Las filas tienen la altura que pide el estilo (40 px un chip, 136 px una tarjeta de detalle y 172 px una de acciones, para que quepa el marco de su cuenta de acceso), no la de las tarjetas. Una tarjeta que cambia a una sección de otro estilo toma el tamaño propio de ese estilo. Al volver a «Fluida» se olvidan las celdas (se recuperan con deshacer). Los estilos que son una sola pieza —tabla, dock y destacada— solo tienen «Fluida». En «Fluida» las tarjetas reciben otras arrastradas (la tarjeta cambia de grupo y pierde su celda), se reordenan arrastrando dentro de la sección y se sueltan en otra sección del diseño o en la barra de pestañas.
 - **Tableros compartidos:** quien mira un tablero ajeno ve su diseño (la lista de diseños sigue a `?board=`) y puede plegar secciones para sí, sin guardarlo.
 - **Límites:** deshacer no cubre crear una sección ni borrar un widget, ni lo que se mueve desde una sección «Fluida» (esas tarjetas las arrastra el panel, no el diseño). Las notas solo viven en secciones de tarjetas. En una tarjeta baja (un chip, una fila de lista) los controles de edición ocupan sus lados y el nombre se recorta mientras se edita. En pantallas estrechas no hay arrastre: se mueve con «Mover a» del menú de la tarjeta, y ahí no hay deshacer. La vista de lista global y la vista por secciones no usan el diseño.
 - Volver a la imagen del autor no rompe nada: la tabla se queda sin usar.
@@ -387,23 +387,27 @@ Detrás de la pestaña abierta, la página lleva un degradado en diagonal hecho 
 
 ### 27. Cuentas de acceso
 
-Para quien entra en cada servicio con un correo distinto: el panel dice con cuál. Cada cuenta es una etiqueta («Juegos»), un correo y un color. **No se guarda ninguna contraseña, ni cómo se entra**: para eso está el gestor de contraseñas.
+Para quien entra en cada servicio con un correo distinto: el panel dice con cuál. Cada cuenta es **un correo y un color**, sin etiqueta. **No se guarda ninguna contraseña, ni cómo se entra**: para eso está el gestor de contraseñas.
 
-- **Dónde se ve:**
+- **El índice:** modo edición → «Panel» → «Cuentas de acceso…». Se añaden, se cambian y se quitan los correos; al lado de cada uno, cuántos servicios lo usan. El mismo correo no puede estar dos veces. Al quitar una cuenta, sus servicios se quedan sin ninguna. Hasta 50.
+- **Servicio a servicio:** en el formulario de cada servicio o marcador (el lápiz de su tarjeta, o al crearlo) hay un desplegable «Cuenta de acceso» con los correos del índice. Se guarda al guardar el servicio. También está en la página del servicio, donde se guarda al elegir.
+- **Un grupo entero:** en el diálogo del índice, «O dar una a un grupo entero» da una cuenta (o ninguna) a todos los servicios de una pestaña o sección; una pestaña incluye sus secciones. Por MCP, `assign_login_account` (función 20).
+- **Dónde se ve:** en todos los estilos menos el dock. Donde cabe una línea de texto, un **marco** con el punto del color de la cuenta, el correo y, al final, el botón que lo copia; donde no cabe, **el botón solo**, con el correo como texto emergente.
 
-| Tarjeta | Qué muestra |
+| Estilo | Qué muestra |
 |---|---|
-| Tarjeta estándar (2x1) | El correo, con un punto del color de la cuenta, en la línea de la descripción. Toda la línea copia el correo. Sustituye a la descripción. |
-| Tarjeta grande (2x2) | Lo mismo, en el sitio de la dirección web; la descripción se mantiene. |
-| Estilo «Detalle» | Una fila al pie: etiqueta de la cuenta, correo en letra de ancho fijo y un botón «Copiar». |
-| Tarjeta pequeña (1x1) y el resto de estilos | Nada: no hay sitio. |
+| Tarjeta estándar (2x1) | El marco, en la línea de la descripción (la sustituye) |
+| Tarjeta grande (2x2) | El marco con la palabra «Copiar», en el sitio de la dirección web |
+| Detalle, destacada, banner, acciones | El marco con «Copiar» |
+| Lista, compacta ancha | El marco, a la derecha, con el 45 % del ancho como mucho |
+| Tarjeta pequeña (1x1), iconos | El botón solo, en la esquina superior izquierda |
+| Chips, píldora, estado, monitor, compacta estrecha, tabla | El botón solo, junto al nombre o el estado |
+| Dock | Nada: es solo el icono |
 
-- **Copiar:** el botón está dentro del enlace de la tarjeta y no lo abre. Durante segundo y medio dice «Copiado». Necesita HTTPS (o `localhost`): en una página HTTP el navegador no deja copiar y dice «No se pudo copiar». En modo edición el correo se ve pero no se pulsa, para no estorbar al mover.
-- **Cuentas:** modo edición → «Panel» → «Cuentas de acceso…». Se añaden, se cambian y se quitan; al lado de cada una, cuántos servicios la usan. Al quitar una cuenta, sus servicios se quedan sin ninguna. Hasta 50.
-- **Asignar:** en el mismo diálogo, «Asignar a un grupo entero» da una cuenta (o ninguna) a todos los servicios de una pestaña o sección; una pestaña incluye sus secciones. De uno en uno, en la página del servicio («Cuenta de acceso»). Por MCP, `assign_login_account` (función 20).
+- **Copiar:** el marco y el botón están dentro del enlace de la tarjeta y no lo abren. Durante segundo y medio dicen «Copiado». Necesita HTTPS (o `localhost`): en una página HTTP el navegador no deja copiar y dice «No se pudo copiar». En modo edición el marco se ve pero no se pulsa, y el botón solo no se muestra, para no estorbar al mover.
 - **Quién las ve:** solo su dueño. La ruta devuelve siempre las cuentas de quien pregunta, así que quien mira un tablero compartido, o el invitado de la red local (función 2), no recibe los correos del dueño. Un token de API con `read:services` sí las lee: son las del dueño del token.
-- **Cómo se guardan:** un documento JSON por usuario en la tabla `login_accounts` (migración `900008`), que solo leen la página y las herramientas MCP: `{"v":1,"accounts":[{"id","name","email","color"}],"services":{"<id del servicio>":"<id de la cuenta>"}}`. Lo lee con cuidado `frontend/lib/login-accounts.ts`: lo que no es una cuenta se descarta y un servicio que apunta a una cuenta que no existe se queda sin ella. Los servicios borrados se limpian del documento al guardar desde el diálogo.
-- **Límites:** una cuenta por servicio. El documento se guarda entero: dos navegadores que cambian cuentas a la vez se pisan (gana el último). No se exporta con la copia de seguridad del panel del autor ni viaja en la importación. En chips, lista y los demás estilos estrechos el correo no se ve.
+- **Cómo se guardan:** un documento JSON por usuario en la tabla `login_accounts` (migración `900008`), que solo leen la página y las herramientas MCP: `{"v":1,"accounts":[{"id","email","color"}],"services":{"<id del servicio>":"<id de la cuenta>"}}`. Una cuenta puede llevar además `name`, de cuando tenían etiqueta o puesta por MCP: se conserva, pero el panel ni la pide ni la enseña. Lo lee con cuidado `frontend/lib/login-accounts.ts`: lo que no es una cuenta se descarta y un servicio que apunta a una cuenta que no existe se queda sin ella. Los servicios borrados se limpian del documento al guardar desde el diálogo.
+- **Límites:** una cuenta por servicio. El documento se guarda entero: dos navegadores que cambian cuentas a la vez se pisan (gana el último). No se exporta con la copia de seguridad del panel del autor ni viaja en la importación. En los sitios estrechos un correo largo se recorta; entero se ve al pasar el ratón. Si al guardar un servicio falla el guardado de su cuenta, el servicio queda guardado y la cuenta no, sin aviso en el formulario.
 
 ### Rutas nuevas de la API
 

@@ -13,8 +13,9 @@ import {
   type LoginAccounts,
 } from '@/lib/login-accounts'
 
-const games = { id: 'a1', name: 'Juegos', email: 'juegos@example.com', color: '#22c55e' }
-const dev = { id: 'a2', name: 'Developer', email: 'dev@example.com', color: '#0ea5e9' }
+const games = { id: 'a1', email: 'juegos@example.com', color: '#22c55e' }
+// One from when accounts had a label
+const dev = { id: 'a2', email: 'dev@example.com', color: '#0ea5e9', name: 'Developer' }
 const doc: LoginAccounts = {
   v: 1,
   accounts: [games, dev],
@@ -40,6 +41,7 @@ describe('the accounts the user signs in with', () => {
         null,
         'x',
         { id: 'a1', name: 'Twice', email: 'twice@example.com' },
+        { id: 'a5', name: '   ', email: '' },
         { id: '', email: 'noid@example.com' },
         { id: 'a3', name: 'No email' },
         { id: 'a4', email: ' aux@example.com ', color: 'pink', password: 'never kept' },
@@ -48,8 +50,8 @@ describe('the accounts the user signs in with', () => {
     })
     expect(read.accounts).toEqual([
       games,
-      // Without a label the email is the label; a color that is not one gets a default
-      { id: 'a4', name: 'aux@example.com', email: 'aux@example.com', color: ACCOUNT_COLORS[1] },
+      // An email is enough; a color that is not one gets a default
+      { id: 'a4', email: 'aux@example.com', color: ACCOUNT_COLORS[1] },
     ])
     expect(read.services).toEqual({ steam: 'a1', twitch: 'a4' })
     expect(JSON.stringify(read)).not.toContain('never kept')
@@ -69,8 +71,8 @@ describe('the accounts the user signs in with', () => {
   })
 
   it('leaves the services of a removed account with none', () => {
-    const next = withAccounts(doc, [{ ...games, name: 'Gaming' }])
-    expect(next.accounts).toEqual([{ ...games, name: 'Gaming' }])
+    const next = withAccounts(doc, [{ ...games, color: '#000000' }])
+    expect(next.accounts).toEqual([{ ...games, color: '#000000' }])
     expect(next.services).toEqual({ steam: 'a1', epic: 'a1' })
   })
 

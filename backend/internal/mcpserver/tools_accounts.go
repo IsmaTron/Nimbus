@@ -15,8 +15,8 @@ import (
 )
 
 // Personal fork (docs/PERSONAL.md): the accounts the user signs in to their
-// services with. A label, an email and a color each, and which service uses
-// which; never a password. They are one document of the REST API
+// services with. An email and a color each (a label is optional), and which
+// service uses which; never a password. They are one document of the REST API
 // (/login-accounts), read and written here as the caller, like the rest of
 // tools_manage.go.
 
@@ -35,7 +35,7 @@ var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 // accountEntry is one account as the document keeps it
 type accountEntry struct {
 	ID    string `json:"id"`
-	Name  string `json:"name"`
+	Name  string `json:"name,omitempty"`
 	Email string `json:"email"`
 	Color string `json:"color"`
 }
@@ -51,7 +51,7 @@ type accountsDoc struct {
 // AccountInfo is an account and the services signed in to with it
 type AccountInfo struct {
 	ID       string   `json:"id"`
-	Name     string   `json:"name"`
+	Name     string   `json:"name,omitempty"`
 	Email    string   `json:"email"`
 	Color    string   `json:"color"`
 	Services []string `json:"services" jsonschema:"names of the services of the default board signed in to with it"`
@@ -65,8 +65,8 @@ type AccountsInfo struct {
 
 type accountInput struct {
 	ID    string `json:"id,omitempty" jsonschema:"the ID of an account that exists, to change it and keep its services; empty for a new one"`
-	Name  string `json:"name" jsonschema:"a short label, like Games"`
-	Email string `json:"email"`
+	Name  string `json:"name,omitempty" jsonschema:"an optional label; the dashboard shows the email, not this"`
+	Email string `json:"email" jsonschema:"each address once"`
 	Color string `json:"color,omitempty" jsonschema:"hex, like #22c55e; one is chosen when empty"`
 }
 
@@ -75,7 +75,7 @@ type setAccountsInput struct {
 }
 
 type assignAccountInput struct {
-	Account  string   `json:"account,omitempty" jsonschema:"account ID, name or email; empty takes the account off the services"`
+	Account  string   `json:"account,omitempty" jsonschema:"account ID or email; empty takes the account off the services"`
 	Services []string `json:"services,omitempty" jsonschema:"service IDs or names, up to 100"`
 	Group    string   `json:"group,omitempty" jsonschema:"a tab or a section, by ID or name: every service in it and, for a tab, in its sections"`
 }
@@ -84,7 +84,7 @@ func (t *tools) registerAccounts(server *mcp.Server) {
 	no := false
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "get_login_accounts",
-		Description: "The accounts the user signs in to their services with: a label and an email each (never a password), and the services that use each one.",
+		Description: "The accounts the user signs in to their services with: an email each (never a password), and the services that use each one.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, t.getLoginAccounts)
 	mcp.AddTool(server, &mcp.Tool{
@@ -197,17 +197,21 @@ func (t *tools) setLoginAccounts(ctx context.Context, req *mcp.CallToolRequest, 
 		}
 	}
 	next := make([]accountEntry, 0, len(in.Accounts))
+	emails := map[string]bool{}
 	counter := 0
 	for i, given := range in.Accounts {
 		name, email, color := strings.TrimSpace(given.Name), strings.TrimSpace(given.Email), strings.TrimSpace(given.Color)
 		switch {
-		case name == "" || len(name) > maxAccountName:
-			return nil, AccountsInfo{}, fmt.Errorf("account %d needs a name of at most %d characters", i+1, maxAccountName)
+		case len(name) > maxAccountName:
+			return nil, AccountsInfo{}, fmt.Errorf("the name of account %d is longer than %d characters", i+1, maxAccountName)
+		case emails[strings.ToLower(email)]:
+			return nil, AccountsInfo{}, fmt.Errorf("%q is given twice", email)
 		case !strings.Contains(email, "@") || strings.ContainsAny(email, " \t\n") || len(email) > maxAccountEmail:
 			return nil, AccountsInfo{}, fmt.Errorf("%q is not an email address", email)
 		case color != "" && !hexColor.MatchString(color):
 			return nil, AccountsInfo{}, fmt.Errorf("%q is not a color like #22c55e", color)
 		}
+		emails[strings.ToLower(email)] = true
 		if color == "" {
 			color = accountColors[i%len(accountColors)]
 		}
@@ -235,15 +239,15 @@ func (t *tools) setLoginAccounts(ctx context.Context, req *mcp.CallToolRequest, 
 	return nil, out, err
 }
 
-// accountIn resolves an ID, a name or an email (case-insensitive) to one
-// of the accounts
+// accountIn resolves an ID, an email or, for the accounts that have one, a
+// label (case-insensitive) to one of the accounts
 func accountIn(accounts []accountEntry, ref string) (accountEntry, error) {
 	var matches []accountEntry
 	for _, account := range accounts {
 		if account.ID == ref {
 			return account, nil
 		}
-		if strings.EqualFold(account.Name, ref) || strings.EqualFold(account.Email, ref) {
+		if strings.EqualFold(account.Email, ref) || (account.Name != "" && strings.EqualFold(account.Name, ref)) {
 			matches = append(matches, account)
 		}
 	}
@@ -251,14 +255,14 @@ func accountIn(accounts []accountEntry, ref string) (accountEntry, error) {
 	case 1:
 		return matches[0], nil
 	case 0:
-		names := make([]string, 0, len(accounts))
+		emails := make([]string, 0, len(accounts))
 		for _, account := range accounts {
-			names = append(names, account.Name)
+			emails = append(emails, account.Email)
 		}
-		if len(names) == 0 {
+		if len(emails) == 0 {
 			return accountEntry{}, errors.New("there are no accounts yet: create them with set_login_accounts")
 		}
-		return accountEntry{}, fmt.Errorf("no account is called %q; there are: %s", ref, strings.Join(names, ", "))
+		return accountEntry{}, fmt.Errorf("there is no account %q; there are: %s", ref, strings.Join(emails, ", "))
 	}
 	return accountEntry{}, fmt.Errorf("%d accounts match %q; use the id", len(matches), ref)
 }

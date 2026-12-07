@@ -58,8 +58,8 @@ func TestSetLoginAccounts(t *testing.T) {
 
 	// What is wrong is said, and nothing is written
 	for name, accounts := range map[string][]accountInput{
-		"no name":      {{Email: "a@example.com"}},
 		"no email":     {{Name: "Games"}},
+		"email twice":  {{Email: "a@example.com"}, {Email: "A@Example.com"}},
 		"not an email": {{Name: "Games", Email: "games at example"}},
 		"not a color":  {{Name: "Games", Email: "a@example.com", Color: "green"}},
 		"unknown id":   {{ID: "a7", Name: "Games", Email: "a@example.com"}},
@@ -70,11 +70,11 @@ func TestSetLoginAccounts(t *testing.T) {
 	}
 	assert.Empty(t, api.writes())
 
-	// a1 stays with a new name and keeps its service, a2 goes, and the new
-	// one gets an id nobody has and a color
+	// a1 stays with a new label and keeps its service, a2 goes, and the new
+	// one, an email alone, gets an id nobody has and a color
 	_, out, err := tools.setLoginAccounts(ctx, writeAs(alice), setAccountsInput{Accounts: []accountInput{
 		{ID: "a1", Name: " Gaming ", Email: "games@example.com", Color: "#22C55E"},
-		{Name: "Personal", Email: "me@example.com"},
+		{Email: " me@example.com "},
 	}})
 	require.NoError(t, err)
 	require.Len(t, api.writes(), 1)
@@ -83,7 +83,8 @@ func TestSetLoginAccounts(t *testing.T) {
 		"v": float64(1),
 		"accounts": []any{
 			map[string]any{"id": "a1", "name": "Gaming", "email": "games@example.com", "color": "#22c55e"},
-			map[string]any{"id": "a3", "name": "Personal", "email": "me@example.com", "color": "#22c55e"},
+			// No label: the email is what the dashboard shows
+			map[string]any{"id": "a3", "email": "me@example.com", "color": "#22c55e"},
 		},
 		"services": map[string]any{"svc-jellyfin": "a1", "svc-gone": "a1"},
 	}, api.writes()[0].body)

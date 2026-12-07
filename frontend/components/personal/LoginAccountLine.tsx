@@ -14,12 +14,14 @@ export function useLoginAccount(serviceId: string): LoginAccount | undefined {
 
 interface LoginAccountLineProps {
   account: LoginAccount
-  // line: the email alone, and the whole line copies it (cards).
-  // row: the label of the account, the email in fixed-width letters and a
-  // button that says what it does (the detail style).
-  variant?: 'line' | 'row'
+  // box: a frame with the email and, at its end, the button that copies it.
+  // icon: the button alone, for the tiles with no room for a line of text
+  // (chips, pills); the email is its tooltip.
+  variant?: 'box' | 'icon'
+  // The word "Copy" beside the icon, where the tile is wide enough
+  labelled?: boolean
   // Shown, but nothing to press: in edit mode a click on the tile is for
-  // moving it or changing its size
+  // moving it or changing its size. The button alone is not shown at all.
   inert?: boolean
   className?: string
 }
@@ -27,11 +29,12 @@ interface LoginAccountLineProps {
 const COPIED_MS = 1500
 
 // Personal fork (docs/PERSONAL.md): the email the user signs in to a
-// service with, on its tile, with a way to copy it. It sits inside the link
-// of the tile, so copying must not also open the service.
+// service with, on its tile, with a button to copy it. It sits inside the
+// link of the tile, so copying must not also open the service.
 export default function LoginAccountLine({
   account,
-  variant = 'line',
+  variant = 'box',
+  labelled = false,
   inert = false,
   className = '',
 }: LoginAccountLineProps) {
@@ -55,13 +58,6 @@ export default function LoginAccountLine({
     timer.current = setTimeout(() => setResult(null), COPIED_MS)
   }
 
-  const dot = (
-    <span
-      className="h-2 w-2 shrink-0 rounded-full"
-      style={{ backgroundColor: account.color }}
-      aria-hidden="true"
-    />
-  )
   const icon =
     result === 'copied' ? (
       <CheckIcon className="text-success h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -69,41 +65,63 @@ export default function LoginAccountLine({
       <ClipboardDocumentIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
     )
   const said = result === 'copied' ? t('copied') : result === 'failed' ? t('copyFailed') : null
-  const title = t('title', { name: account.name, email: account.email })
 
-  if (variant === 'row') {
-    const button =
-      'border-card-border text-text-secondary inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs transition-colors'
+  if (variant === 'icon') {
+    if (inert) return null
+    // Placed in a corner by whoever shows it, or in the flow of the tile:
+    // either way the dot of the account hangs from its own corner
+    const position = className.includes('absolute') ? '' : 'relative'
     return (
-      <span className={`flex min-w-0 items-center gap-2 ${className}`} title={title}>
-        {dot}
-        <span className="text-text-secondary max-w-[40%] shrink-0 truncate text-xs font-semibold tracking-wide uppercase">
-          {account.name}
+      <button
+        type="button"
+        onClick={copy}
+        title={said ?? account.email}
+        aria-label={t('copy', { email: account.email })}
+        data-account-copy="icon"
+        className={`border-card-border text-text-muted hover:text-text-primary hover:border-text-muted inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors ${position} ${className}`}
+      >
+        {icon}
+        {/* Which account it is, at a glance */}
+        <span
+          className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full"
+          style={{ backgroundColor: account.color }}
+          aria-hidden="true"
+        />
+        <span className="sr-only" aria-live="polite">
+          {said}
         </span>
-        <span className="text-text-primary min-w-0 flex-1 truncate font-mono text-xs">
-          {account.email}
-        </span>
-        {!inert && (
-          <button
-            type="button"
-            onClick={copy}
-            className={`${button} hover:text-text-primary hover:border-text-muted`}
-            aria-label={t('copy', { email: account.email })}
-          >
-            {icon}
-            <span aria-live="polite">{said ?? t('copyShort')}</span>
-          </button>
-        )}
-      </span>
+      </button>
     )
   }
 
-  const line = `flex w-full min-w-0 items-center gap-1.5 text-left ${className}`
+  // As wide as its place lets it: whoever shows it beside other things gives it a limit
+  const frame = `border-card-border bg-background/40 flex min-w-0 items-stretch overflow-hidden rounded-md border text-left text-xs ${className}`
+  const inside = (
+    <>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1">
+        <span
+          className="h-2 w-2 shrink-0 rounded-full"
+          style={{ backgroundColor: account.color }}
+          aria-hidden="true"
+        />
+        <span className="min-w-0 flex-1 truncate" aria-live={inert ? undefined : 'polite'}>
+          {said ?? account.email}
+        </span>
+      </span>
+      <span className="border-card-border text-text-muted flex shrink-0 items-center gap-1 border-l px-1.5">
+        {icon}
+        {labelled && <span>{t('copyShort')}</span>}
+      </span>
+    </>
+  )
   if (inert) {
     return (
-      <span className={`text-text-secondary ${line}`} title={title}>
-        {dot}
-        <span className="min-w-0 flex-1 truncate">{account.email}</span>
+      <span
+        className={`text-text-secondary ${frame}`}
+        title={account.email}
+        data-account-copy="box"
+      >
+        {inside}
       </span>
     )
   }
@@ -111,15 +129,12 @@ export default function LoginAccountLine({
     <button
       type="button"
       onClick={copy}
-      title={title}
+      title={account.email}
       aria-label={t('copy', { email: account.email })}
-      className={`text-text-secondary hover:text-text-primary rounded transition-colors ${line}`}
+      data-account-copy="box"
+      className={`text-text-secondary hover:text-text-primary hover:border-text-muted transition-colors ${frame}`}
     >
-      {dot}
-      <span className="min-w-0 flex-1 truncate" aria-live="polite">
-        {said ?? account.email}
-      </span>
-      <span className="text-text-muted flex">{icon}</span>
+      {inside}
     </button>
   )
 }

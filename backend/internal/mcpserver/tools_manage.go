@@ -62,7 +62,7 @@ This Nimbus also has tools that show how the dashboard is organized and tools th
 - Service URLs are listed without their query string and credentials. Never send "url" to update_service unless the user gives a new address: the stored one would lose that part.
 - A tab can have a free layout (get_layout): a document that gives every section a width and every tile a cell. Without one the tab shows the standard grid. set_layout replaces the whole document, so read it first and send it back complete.
 - Widgets can be read, not created, edited or moved from here.
-- The user keeps the accounts they sign in to their services with (get_login_accounts): a label and an email each, never a password. assign_login_account says which one a service uses; set_login_accounts replaces the list. The emails are the user's own: use them only for what was asked.`
+- The user keeps the accounts they sign in to their services with (get_login_accounts): an email each, never a password. assign_login_account says which one a service uses; set_login_accounts replaces the list. The emails are the user's own: use them only for what was asked.`
 
 const deleteInstructions = `
 - delete_service and delete_group delete for good; there is no undo. Use them only when the user asked to delete that very thing, and repeat its exact name in "confirm".`

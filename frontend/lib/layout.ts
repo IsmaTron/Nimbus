@@ -621,7 +621,7 @@ const STYLE_CELLS: Record<CellStyle, { row: number; w: number }> = {
   pill: { row: 36, w: 1 },
   status: { row: 32, w: 1 },
   detail: { row: 136, w: 2 },
-  actions: { row: 132, w: 2 },
+  actions: { row: 172, w: 2 },
 }
 
 export function styleRow(style: CellStyle): number {

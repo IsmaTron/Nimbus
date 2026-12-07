@@ -175,6 +175,8 @@ function CompactCard({
   const iconSize = scaleIconSizes[cardScale].large
   const titleSize = scaleText[cardScale].title
   const statusDotSize = cardScale === 'small' ? 'h-2 w-2' : 'h-3 w-3'
+  // Personal fork: the email this service is signed in to with
+  const account = useLoginAccount(service.id)
 
   const baseClasses = `${gridSpan} glass-card border-card-border flex h-full flex-col items-center justify-center rounded-lg border ${padding} transition-all relative`
   const editClasses = isEditMode
@@ -191,6 +193,15 @@ function CompactCard({
           showSizeBadge={showSizeBadge}
           actions={editActions}
           compact
+        />
+      )}
+      {/* No room for the email: the button that copies it, in a corner */}
+      {account && (
+        <LoginAccountLine
+          account={account}
+          variant="icon"
+          inert={isEditMode}
+          className="absolute top-1.5 left-1.5"
         />
       )}
       <div className="flex flex-1 items-center justify-center">
@@ -284,9 +295,10 @@ function StandardCard({
         <h3 className={`text-text-primary truncate ${titleSize} font-semibold`}>{service.name}</h3>
         <ServiceBadges serviceId={service.id} />
       </div>
-      {/* The email takes the line of the description: a card of this size has one */}
+      {/* The email, in its frame, takes the line of the description: a card
+          of this size has room for one */}
       {account ? (
-        <LoginAccountLine account={account} inert={isEditMode} className={descSize} />
+        <LoginAccountLine account={account} inert={isEditMode} />
       ) : (
         service.description && (
           <p className={`text-text-secondary line-clamp-1 ${descSize}`}>{service.description}</p>
@@ -407,7 +419,7 @@ function LargeCard({
         {kpis && <KpiRow {...kpis} />}
         {/* The email takes the place of the address */}
         {account ? (
-          <LoginAccountLine account={account} inert={isEditMode} className="text-xs" />
+          <LoginAccountLine account={account} inert={isEditMode} labelled />
         ) : (
           <div className="text-text-muted truncate text-center text-xs">{service.url}</div>
         )}
