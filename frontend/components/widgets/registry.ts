@@ -12,6 +12,7 @@ import {
   CubeIcon,
   DocumentTextIcon,
   GlobeAltIcon,
+  RocketLaunchIcon,
   RssIcon,
 } from '@heroicons/react/24/outline'
 import type {
@@ -26,6 +27,7 @@ import type {
   EmbedWidgetConfig,
   FredWidgetConfig,
   NoteWidgetConfig,
+  RailwayWidgetConfig,
   RssWidgetConfig,
   Snapshot,
   SystemStatsWidgetConfig,
@@ -46,6 +48,7 @@ import CalendarWidget from '@/components/widgets/renderers/CalendarWidget'
 import FredWidget from '@/components/widgets/renderers/FredWidget'
 import ActionWidget from '@/components/widgets/renderers/ActionWidget'
 import ClaudeUsageWidget from '@/components/widgets/renderers/ClaudeUsageWidget'
+import RailwayWidget from '@/components/widgets/renderers/RailwayWidget'
 import ClockForm from '@/components/widgets/forms/ClockForm'
 import NoteForm from '@/components/widgets/forms/NoteForm'
 import BookmarksForm from '@/components/widgets/forms/BookmarksForm'
@@ -59,6 +62,7 @@ import CalendarForm from '@/components/widgets/forms/CalendarForm'
 import FredForm from '@/components/widgets/forms/FredForm'
 import ActionForm from '@/components/widgets/forms/ActionForm'
 import ClaudeUsageForm from '@/components/widgets/forms/ClaudeUsageForm'
+import RailwayForm from '@/components/widgets/forms/RailwayForm'
 
 export interface WidgetRendererProps<C> {
   widget: Widget
@@ -94,6 +98,7 @@ export type WidgetType =
   | 'fred'
   | 'action'
   | 'claude_usage'
+  | 'railway'
 
 // Frontend half of a widget type. Sizes, category and integration needs
 // come from the backend (GET /widgets/types).
@@ -217,6 +222,14 @@ const definitions: WidgetDefinition[] = [
     defaultConfig: { days: 30, hide_keys: false, hide_limits: false, hide_code: false },
     Renderer: ClaudeUsageWidget,
     ConfigForm: ClaudeUsageForm,
+  }),
+  defineWidget<RailwayWidgetConfig>({
+    type: 'railway',
+    icon: RocketLaunchIcon,
+    polled: true,
+    defaultConfig: { hide_usage: false },
+    Renderer: RailwayWidget,
+    ConfigForm: RailwayForm,
   }),
 ]
 

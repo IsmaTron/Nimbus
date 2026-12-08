@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -154,4 +155,67 @@ func TestClaudeUsageFetch(t *testing.T) {
 
 	_, err = fetch(`{"days":7}`, nil)
 	assert.ErrorContains(t, err, "no Claude integration")
+}
+
+func TestRailwayValidate(t *testing.T) {
+	runConfigCases(t, "railway", []configCase{
+		{"defaults", `{}`, `{"hide_usage":false}`, ""},
+		{"without usage", `{"hide_usage":true,"extra":1}`, `{"hide_usage":true}`, ""},
+	})
+	w, _ := Get("railway")
+	meta := w.Meta()
+	assert.Equal(t, []string{"railway"}, meta.IntegrationKinds)
+	// Up to five requests a read; the smallest Railway plan allows a hundred an hour
+	assert.Equal(t, 900, meta.DefaultRefreshSeconds)
+	assert.Equal(t, 300, meta.MinRefreshSeconds)
+}
+
+func TestRailwayFetch(t *testing.T) {
+	var (
+		mu      sync.Mutex
+		queries int
+	)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/graphql/v2", r.URL.Path)
+		assert.Equal(t, "Bearer token", r.Header.Get("Authorization"))
+		var body struct {
+			Query string `json:"query"`
+		}
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+		mu.Lock()
+		queries++
+		mu.Unlock()
+		switch {
+		case strings.Contains(body.Query, "me {"):
+			fmt.Fprint(w, `{"data":{"me":{"workspaces":[{"id":"ws"}]}}}`)
+		case strings.Contains(body.Query, "serviceInstances"):
+			fmt.Fprint(w, `{"data":{"workspace":{"name":"Home"},"projects":{"edges":[{"node":{"id":"p","name":"Web",
+				"services":{"edges":[{"node":{"id":"s","name":"api"}}]},
+				"environments":{"edges":[{"node":{"isEphemeral":false,"serviceInstances":{"edges":[
+					{"node":{"serviceId":"s","latestDeployment":{"status":"SUCCESS","createdAt":"2026-12-07T08:00:00Z"}}}]}}}]}}}]}}}`)
+		default:
+			t.Errorf("unexpected query %s", body.Query)
+		}
+	}))
+	t.Cleanup(server.Close)
+	conn := &integrations.Conn{BaseURL: server.URL, Creds: models.IntegrationCredentials{Token: "token"}, Client: http.DefaultClient, State: &integrations.State{}}
+	w, _ := Get("railway")
+	fetch := func(config string, conn *integrations.Conn) (any, error) {
+		return w.(Fetcher).Fetch(context.Background(), &FetchRequest{Config: json.RawMessage(config), Client: http.DefaultClient, Integration: conn})
+	}
+
+	// Without usage only the workspace and its projects are asked for
+	got, err := fetch(`{"hide_usage":true}`, conn)
+	require.NoError(t, err)
+	report := got.(*integrations.RailwayReport)
+	assert.Equal(t, "Home", report.Workspace)
+	assert.Equal(t, 1, report.Services)
+	assert.Equal(t, "success", report.Projects[0].Services[0].Status)
+	assert.Nil(t, report.Usage)
+	mu.Lock()
+	assert.Equal(t, 2, queries)
+	mu.Unlock()
+
+	_, err = fetch(`{}`, nil)
+	assert.ErrorContains(t, err, "no Railway integration")
 }

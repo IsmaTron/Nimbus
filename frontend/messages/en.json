@@ -1382,6 +1382,10 @@
       "claude_usage": {
         "name": "Claude usage",
         "description": "Spend, tokens, models and keys of the Claude API, read once a day"
+      },
+      "railway": {
+        "name": "Railway",
+        "description": "Every project of a Railway workspace: services, latest deployments and what the period has cost"
       }
     },
     "card": {
@@ -1625,6 +1629,50 @@
         "showCode": "Claude Code",
         "showCodeHint": "Sessions, lines and commits of the last 7 days, when Claude Code runs with an API key.",
         "hint": "Needs a Claude (Anthropic) integration with an Admin API key. It refreshes once a day, because Anthropic closes cost per day."
+      }
+    },
+    "railway": {
+      "period": "{start} to {end}",
+      "spend": "Spent so far",
+      "estimated": "Estimated bill",
+      "projects": "Projects",
+      "services": "Services",
+      "failed": "Failed",
+      "lastDeploy": "Last deploy",
+      "never": "Never",
+      "noProjects": "This workspace has no projects.",
+      "limit": "Usage limit: alert at {soft}",
+      "limitHard": "Usage limit: alert at {soft}, stop at {hard}",
+      "overLimit": "Over the usage limit.",
+      "breakdown": "Cost by resource",
+      "cpu": "CPU",
+      "memory": "Memory",
+      "egress": "Network out",
+      "volume": "Volumes",
+      "backup": "Backups",
+      "deletedProjects": "Deleted projects",
+      "noServices": "No services",
+      "deployedAt": "Deployed {date}",
+      "status": {
+        "success": "Active",
+        "sleeping": "Sleeping",
+        "failed": "Failed",
+        "crashed": "Crashed",
+        "building": "Building",
+        "deploying": "Deploying",
+        "queued": "Queued",
+        "needsApproval": "Needs approval",
+        "removed": "Removed",
+        "skipped": "Skipped",
+        "none": "Never deployed",
+        "unknown": "Unknown"
+      },
+      "unreadUsage": "The cost could not be read: the token may not see billing.",
+      "prices": "Costs per project and service are metered usage at list prices; the bill can also carry the plan and credits.",
+      "form": {
+        "showUsage": "Cost of the period",
+        "showUsageHint": "What the billing period has cost, by project, service and resource. Needs a token that can see billing.",
+        "hint": "Needs a Railway integration with an account token (or a workspace token and its Workspace ID). It only reads. It refreshes every 15 minutes."
       }
     }
   },
