@@ -38,11 +38,18 @@ const (
 	TraktMinLimit     = 3
 	TraktMaxLimit     = 15
 	// Shows whose next episode is asked for: the ones watched last
-	traktMaxFollowed = 20
+	traktMaxFollowed = 200
+	// The shows a user watched come in pages
+	traktShowsPage     = 100
+	traktMaxShowsPages = 10
+	// How long the answer about a show's next episode is kept. A show that
+	// has ended answers the same for years, and one request a show every
+	// read would be a hundred an hour.
+	traktNextKeep = 12 * time.Hour
 	// The newest of a watchlist are picked out of this many of each kind
 	traktMaxListed = 250
 	// Requests in flight at once; Trakt allows 500 every five minutes
-	traktParallel = 4
+	traktParallel = 6
 	// An episode that aired within the last day still counts as coming
 	traktAiredGrace = 24 * time.Hour
 )
@@ -69,7 +76,7 @@ func (trakt) Meta() Meta {
 		URLHint:  "https://api.trakt.tv",
 		Hint:     "The Client ID of a Trakt API app (trakt.tv, Settings, Your API Apps). It reads a public profile and never signs in.",
 		ReadOnly: true,
-		// A read is up to thirty requests and what somebody watched does
+		// The first read is a request a show and what somebody watched does
 		// not change by the minute
 		DefaultRefreshSeconds: 3600,
 		MinRefreshSeconds:     900,
@@ -84,14 +91,20 @@ var (
 )
 
 // traktGet GETs path and decodes the JSON answer into v. It returns the
-// total of a paginated list, -1 when Trakt does not give one. Trakt tells a
-// Client ID it does not know (403) from data that needs a sign-in (401), and
-// the error keeps that difference: the second is a private profile, not a
-// wrong key.
+// total of a paginated list, -1 when Trakt does not give one.
 func traktGet(ctx context.Context, conn *Conn, path string, v any) (int, error) {
+	total, _, err := traktGetPage(ctx, conn, path, v)
+	return total, err
+}
+
+// traktGetPage is traktGet with the number of pages the list has too, -1
+// when Trakt does not say. Trakt tells a Client ID it does not know (403)
+// from data that needs a sign-in (401), and the error keeps that difference:
+// the second is a private profile, not a wrong key.
+func traktGetPage(ctx context.Context, conn *Conn, path string, v any) (total, pages int, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, conn.BaseURL+path, nil)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/json")
@@ -101,40 +114,43 @@ func traktGet(ctx context.Context, conn *Conn, path string, v any) (int, error) 
 
 	resp, err := conn.Client.Do(req)
 	if err != nil {
-		return 0, transportError(ctx, path, err)
+		return 0, 0, transportError(ctx, path, err)
 	}
 	defer resp.Body.Close()
 
 	switch resp.StatusCode {
 	case http.StatusOK:
 	case http.StatusNoContent:
-		return 0, errTraktEmpty
+		return 0, 0, errTraktEmpty
 	case http.StatusUnauthorized:
-		return 0, fmt.Errorf("%s returned status 401: Trakt asks for a sign-in, which this integration does not do. The profile is private; make it public in Trakt (Settings, Privacy)", pathOnly(path))
+		return 0, 0, fmt.Errorf("%s returned status 401: Trakt asks for a sign-in, which this integration does not do. The profile is private; make it public in Trakt (Settings, Privacy)", pathOnly(path))
 	case http.StatusForbidden:
-		return 0, fmt.Errorf("%w: %s returned status 403, which Trakt gives to a Client ID it does not know or an app it has not approved", errRejected, pathOnly(path))
+		return 0, 0, fmt.Errorf("%w: %s returned status 403, which Trakt gives to a Client ID it does not know or an app it has not approved", errRejected, pathOnly(path))
 	case http.StatusNotFound:
-		return 0, fmt.Errorf("%w: %s returned status 404", errTraktMissing, pathOnly(path))
+		return 0, 0, fmt.Errorf("%w: %s returned status 404", errTraktMissing, pathOnly(path))
 	case http.StatusTooManyRequests:
 		wait := ""
 		if seconds, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && seconds > 0 {
 			wait = fmt.Sprintf("; it asks to wait %d seconds", seconds)
 		}
-		return 0, fmt.Errorf("%s returned status 429: Trakt's rate limit was reached%s", pathOnly(path), wait)
+		return 0, 0, fmt.Errorf("%s returned status 429: Trakt's rate limit was reached%s", pathOnly(path), wait)
 	default:
-		return 0, fmt.Errorf("%s returned status %d", pathOnly(path), resp.StatusCode)
+		return 0, 0, fmt.Errorf("%s returned status %d", pathOnly(path), resp.StatusCode)
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxBodyBytes)).Decode(v); err != nil {
 		if isTimeout(ctx, err) {
-			return 0, fmt.Errorf("%s took too long to answer", pathOnly(path))
+			return 0, 0, fmt.Errorf("%s took too long to answer", pathOnly(path))
 		}
-		return 0, fmt.Errorf("%s returned an unexpected response", pathOnly(path))
+		return 0, 0, fmt.Errorf("%s returned an unexpected response", pathOnly(path))
 	}
-	total, err := strconv.Atoi(resp.Header.Get("X-Pagination-Item-Count"))
-	if err != nil || total < 0 {
-		total = -1
+	header := func(name string) int {
+		value, err := strconv.Atoi(resp.Header.Get(name))
+		if err != nil || value < 0 {
+			return -1
+		}
+		return value
 	}
-	return total, nil
+	return header("X-Pagination-Item-Count"), header("X-Pagination-Page-Count"), nil
 }
 
 // TraktEpisode is the next episode of a show the user follows
@@ -335,12 +351,12 @@ func TraktOverview(ctx context.Context, conn *Conn, query TraktQuery) (*TraktRep
 	// the totals
 	if query.Upcoming || query.Stats {
 		run.do(func() {
-			watched, err := reader.watchedShows()
+			watched, count, err := reader.watchedShows()
 			if err != nil {
 				watchedErr = err
 				return
 			}
-			shows = len(watched)
+			shows = count
 			if query.Upcoming {
 				report.Upcoming, upcomingErr = reader.upcoming(watched, limit, now)
 			}
@@ -411,49 +427,109 @@ type traktWatched struct {
 }
 
 // watchedShows are the shows the user has seen an episode of, the one
-// watched last first
-func (t *traktReader) watchedShows() ([]traktWatched, error) {
-	var watched []traktWatched
-	if _, err := t.get(t.userPath("/watched/shows?extended=noseasons"), &watched); err != nil {
-		return nil, err
+// watched last first, and how many there are. Trakt gives them a hundred at
+// a time; whether it says how many pages there are or not, the reading stops
+// when a page brings nothing new.
+func (t *traktReader) watchedShows() ([]traktWatched, int, error) {
+	var (
+		watched []traktWatched
+		seen    = map[int]bool{}
+		count   = -1
+	)
+	for page := 1; page <= traktMaxShowsPages; page++ {
+		var batch []traktWatched
+		path := t.userPath(fmt.Sprintf("/watched/shows?extended=noseasons&page=%d&limit=%d", page, traktShowsPage))
+		select {
+		case t.slots <- struct{}{}:
+		case <-t.ctx.Done():
+			return nil, 0, fmt.Errorf("%s took too long to answer", pathOnly(path))
+		}
+		total, pages, err := traktGetPage(t.ctx, t.conn, path, &batch)
+		<-t.slots
+		if err != nil {
+			return nil, 0, err
+		}
+		count = max(count, total)
+		fresh := 0
+		for _, entry := range batch {
+			if id := entry.Show.IDs.Trakt; id != 0 && !seen[id] {
+				seen[id] = true
+				watched = append(watched, entry)
+				fresh++
+			}
+		}
+		if fresh == 0 || page == pages || (pages < 0 && len(batch) < traktShowsPage) {
+			break
+		}
 	}
 	// Trakt's dates are all UTC in one format, so they sort as text
 	sort.SliceStable(watched, func(i, j int) bool { return watched[i].LastWatchedAt > watched[j].LastWatchedAt })
-	return watched, nil
+	return watched, max(count, len(watched)), nil
 }
 
-// upcoming asks for the next episode of the shows watched last. A show that
-// has ended or has nothing scheduled answers with a 204. The signed-in
-// calendar would give this in one request; without a sign-in it is one
-// request a show.
+// traktNext is what Trakt said about the next episode of a show, kept until
+// Until. None is a show with nothing scheduled.
+type traktNext struct {
+	Until      time.Time `json:"until"`
+	None       bool      `json:"none,omitempty"`
+	Season     int       `json:"season"`
+	Number     int       `json:"number"`
+	Title      string    `json:"title"`
+	FirstAired string    `json:"first_aired"`
+}
+
+// nextEpisode is the next episode of a show, nil when nothing is scheduled.
+// The answer is remembered for half a day, or until the episode airs if that
+// is sooner: that is when the next one takes its place.
+func (t *traktReader) nextEpisode(show int, now time.Time) (*traktNext, error) {
+	key := "trakt-next:" + strconv.Itoa(show)
+	if t.conn.State != nil {
+		if stored, ok := t.conn.State.Get(key); ok {
+			var kept traktNext
+			if json.Unmarshal([]byte(stored), &kept) == nil && now.Before(kept.Until) {
+				if kept.None {
+					return nil, nil
+				}
+				return &kept, nil
+			}
+		}
+	}
+	next := traktNext{Until: now.Add(traktNextKeep)}
+	_, err := t.get(fmt.Sprintf("/shows/%d/next_episode?extended=full", show), &next)
+	switch {
+	case err == nil:
+		if at, err := time.Parse(time.RFC3339, next.FirstAired); err == nil && at.After(now) && at.Before(next.Until) {
+			next.Until = at
+		}
+	case errors.Is(err, errTraktEmpty), errors.Is(err, errTraktMissing):
+		next.None = true
+	default:
+		return nil, err
+	}
+	if t.conn.State != nil {
+		if encoded, err := json.Marshal(next); err == nil {
+			t.conn.State.Set(key, string(encoded))
+		}
+	}
+	if next.None {
+		return nil, nil
+	}
+	return &next, nil
+}
+
+// upcoming is the next episode of every show the user watched, the soonest
+// first. A show that has ended or has nothing scheduled answers with a 204.
+// The signed-in calendar would give this in one request; without a sign-in
+// it is one request a show, which is why the answers are remembered.
 func (t *traktReader) upcoming(watched []traktWatched, limit int, now time.Time) ([]TraktEpisode, error) {
 	if len(watched) > traktMaxFollowed {
 		watched = watched[:traktMaxFollowed]
 	}
-	type next struct {
-		Season     int    `json:"season"`
-		Number     int    `json:"number"`
-		Title      string `json:"title"`
-		FirstAired string `json:"first_aired"`
-	}
-	episodes := make([]*next, len(watched))
+	episodes := make([]*traktNext, len(watched))
 	errs := make([]error, len(watched))
 	run := parallel{}
 	for i, entry := range watched {
-		if entry.Show.IDs.Trakt == 0 {
-			continue
-		}
-		run.do(func() {
-			var episode next
-			_, err := t.get(fmt.Sprintf("/shows/%d/next_episode?extended=full", entry.Show.IDs.Trakt), &episode)
-			switch {
-			case err == nil:
-				episodes[i] = &episode
-			case errors.Is(err, errTraktEmpty), errors.Is(err, errTraktMissing):
-			default:
-				errs[i] = err
-			}
-		})
+		run.do(func() { episodes[i], errs[i] = t.nextEpisode(entry.Show.IDs.Trakt, now) })
 	}
 	if err := run.wait(); err != nil {
 		return nil, err
