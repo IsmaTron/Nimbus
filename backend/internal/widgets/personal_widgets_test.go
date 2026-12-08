@@ -274,3 +274,77 @@ func TestProxmoxFetch(t *testing.T) {
 	_, err = fetch(`{}`, nil)
 	assert.ErrorContains(t, err, "no Proxmox integration")
 }
+
+func TestTraktValidate(t *testing.T) {
+	runConfigCases(t, "trakt", []configCase{
+		{"defaults", `{}`, `{"limit":6,"hide_upcoming":false,"hide_history":false,"hide_watchlist":false,"hide_stats":false,"hide_trending":false}`, ""},
+		{"full", `{"limit":15,"hide_upcoming":true,"hide_history":true,"hide_watchlist":true,"hide_stats":true,"extra":1}`,
+			`{"limit":15,"hide_upcoming":true,"hide_history":true,"hide_watchlist":true,"hide_stats":true,"hide_trending":false}`, ""},
+		{"too few rows", `{"limit":2}`, "", "3 to 15 rows"},
+		{"too many rows", `{"limit":16}`, "", "3 to 15 rows"},
+		{"nothing left", `{"hide_upcoming":true,"hide_history":true,"hide_watchlist":true,"hide_stats":true,"hide_trending":true}`, "", "everything is hidden"},
+	})
+	w, _ := Get("trakt")
+	meta := w.Meta()
+	assert.Equal(t, []string{"trakt"}, meta.IntegrationKinds)
+	// Up to thirty requests a read
+	assert.Equal(t, 3600, meta.DefaultRefreshSeconds)
+	assert.Equal(t, 900, meta.MinRefreshSeconds)
+}
+
+func TestTraktFetch(t *testing.T) {
+	var (
+		mu    sync.Mutex
+		paths []string
+	)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "client", r.Header.Get("trakt-api-key"))
+		assert.Equal(t, "2", r.Header.Get("trakt-api-version"))
+		mu.Lock()
+		paths = append(paths, r.URL.Path)
+		mu.Unlock()
+		switch r.URL.Path {
+		case "/users/isma":
+			fmt.Fprint(w, `{"username":"isma","private":false,"ids":{"slug":"isma"}}`)
+		case "/users/isma/watched/shows":
+			fmt.Fprint(w, `[{"last_watched_at":"2026-12-01T20:00:00.000Z","show":{"title":"Severance","year":2022,"ids":{"trakt":1,"slug":"severance"}}}]`)
+		case "/shows/1/next_episode":
+			fmt.Fprint(w, `{"season":3,"number":1,"first_aired":"2026-12-10T02:00:00.000Z"}`)
+		case "/users/isma/history":
+			assert.Equal(t, "page=1&limit=3", r.URL.RawQuery)
+			fmt.Fprint(w, `[{"watched_at":"2026-12-07T21:30:00.000Z","type":"movie","movie":{"title":"Dune","year":2021,"ids":{"trakt":7,"slug":"dune-2021"}}}]`)
+		default:
+			t.Errorf("unexpected request %s", r.URL.Path)
+		}
+	}))
+	t.Cleanup(server.Close)
+	traktNow = func() time.Time { return time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC) }
+	t.Cleanup(func() { traktNow = time.Now })
+	conn := &integrations.Conn{
+		BaseURL: server.URL, Creds: models.IntegrationCredentials{APIKey: "client"}, Options: json.RawMessage(`{"username":"isma"}`),
+		Client: http.DefaultClient, State: &integrations.State{},
+	}
+	w, _ := Get("trakt")
+	fetch := func(config string, conn *integrations.Conn) (any, error) {
+		return w.(Fetcher).Fetch(context.Background(), &FetchRequest{Config: json.RawMessage(config), Client: http.DefaultClient, Integration: conn})
+	}
+
+	// A hidden part is not asked for: no watchlist, statistics or trends here
+	got, err := fetch(`{"limit":3,"hide_watchlist":true,"hide_stats":true,"hide_trending":true}`, conn)
+	require.NoError(t, err)
+	report := got.(*integrations.TraktReport)
+	assert.Equal(t, "isma", report.User)
+	require.Len(t, report.Upcoming, 1)
+	assert.Equal(t, "2026-12-10T02:00:00Z", report.Upcoming[0].AirsAt)
+	require.Len(t, report.History, 1)
+	assert.Equal(t, "Dune", report.History[0].Title)
+	assert.Nil(t, report.Watchlist)
+	assert.Nil(t, report.Stats)
+	assert.Nil(t, report.Trending)
+	mu.Lock()
+	assert.Len(t, paths, 4)
+	mu.Unlock()
+
+	_, err = fetch(`{}`, nil)
+	assert.ErrorContains(t, err, "no Trakt integration")
+}

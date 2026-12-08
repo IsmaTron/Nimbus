@@ -1390,6 +1390,10 @@
       "proxmox": {
         "name": "Proxmox",
         "description": "Ein Proxmox-Knoten oder -Cluster: CPU, Arbeitsspeicher und Festplatte, alle virtuellen Maschinen und Container sowie der Speicher"
+      },
+      "trakt": {
+        "name": "Trakt",
+        "description": "Ein öffentliches Trakt-Profil: nächste Folgen, zuletzt Gesehenes, die Merkliste, Summen und Trends"
       }
     },
     "card": {
@@ -1711,6 +1715,56 @@
         "showStorage": "Speicher",
         "showStorageHint": "Wie voll jeder Speicher ist.",
         "hint": "Braucht eine Proxmox-VE-Integration mit einem API-Token; die Rolle PVEAuditor genügt. Liest nur."
+      }
+    },
+    "trakt": {
+      "onTrakt": "{user} auf Trakt",
+      "profile": "Profil auf Trakt öffnen",
+      "episodes": "Gesehene Folgen",
+      "movies": "Gesehene Filme",
+      "shows": "Serien",
+      "listed": "Auf der Merkliste",
+      "time": "Gesehene Zeit",
+      "timeDays": "{days} T {hours} Std",
+      "timeHours": "{hours} Std",
+      "playsHint": "Wiedergaben: zweimal Gesehenes zählt doppelt",
+      "upcoming": "Demnächst",
+      "history": "Zuletzt gesehen",
+      "watchlist": "Merkliste",
+      "trending": "Trends auf Trakt",
+      "trendingShows": "Serien",
+      "trendingMovies": "Filme",
+      "noUpcoming": "Für die zuletzt gesehenen Serien ist nichts geplant.",
+      "noHistory": "Noch nichts gesehen.",
+      "noWatchlist": "Die Merkliste ist leer.",
+      "noTrending": "Nichts anzuzeigen.",
+      "more": "und {count} weitere",
+      "watchers": "{count, plural, one {# Person schaut} other {# Personen schauen}} gerade",
+      "movie": "Film",
+      "show": "Serie",
+      "listedOn": "Hinzugefügt am {date}",
+      "failed": "Konnte nicht gelesen werden: {parts}",
+      "parts": {
+        "upcoming": "nächste Folgen",
+        "history": "Verlauf",
+        "watchlist": "Merkliste",
+        "stats": "Summen",
+        "trending": "Trends"
+      },
+      "form": {
+        "limit": "Länge der Listen",
+        "limitOption": "{count} Zeilen",
+        "showUpcoming": "Demnächst",
+        "showUpcomingHint": "Die nächste Folge der zwanzig zuletzt gesehenen Serien. Eine Anfrage pro Serie.",
+        "showHistory": "Zuletzt gesehen",
+        "showHistoryHint": "Die zuletzt gesehenen Folgen und Filme.",
+        "showWatchlist": "Merkliste",
+        "showWatchlistHint": "Die zuletzt hinzugefügten Filme und Serien und wie viele es sind.",
+        "showStats": "Summen",
+        "showStatsHint": "Gesehene Folgen, Filme und Serien. Die Stunden nur mit einem Trakt-VIP-Konto.",
+        "showTrending": "Trends",
+        "showTrendingHint": "Was gerade die meisten Leute auf Trakt schauen.",
+        "hint": "Braucht eine Trakt-Integration mit der Client-ID einer API-App und ein öffentliches Profil. Liest nur. Keine Poster: Trakt erlaubt anderen Seiten nicht, sie zu laden."
       }
     }
   },
