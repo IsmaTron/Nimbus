@@ -1382,6 +1382,10 @@
       "claude_usage": {
         "name": "Claude-gebruik",
         "description": "Uitgaven, tokens, modellen en sleutels van de Claude-API, eenmaal per dag gelezen"
+      },
+      "railway": {
+        "name": "Railway",
+        "description": "Alle projecten van een Railway-workspace: services, laatste deployments en wat de periode kost"
       }
     },
     "card": {
@@ -1625,6 +1629,50 @@
         "showCode": "Claude Code",
         "showCodeHint": "Sessies, regels en commits van de laatste 7 dagen, als Claude Code met een API-sleutel werkt.",
         "hint": "Vereist een integratie Claude (Anthropic) met een Admin API-sleutel. Wordt eenmaal per dag bijgewerkt, omdat Anthropic de kosten per dag afsluit."
+      }
+    },
+    "railway": {
+      "period": "{start} tot {end}",
+      "spend": "Tot nu toe uitgegeven",
+      "estimated": "Geschatte factuur",
+      "projects": "Projecten",
+      "services": "Services",
+      "failed": "Mislukt",
+      "lastDeploy": "Laatste deployment",
+      "never": "Nooit",
+      "noProjects": "Deze workspace heeft geen projecten.",
+      "limit": "Gebruikslimiet: waarschuwing bij {soft}",
+      "limitHard": "Gebruikslimiet: waarschuwing bij {soft}, stop bij {hard}",
+      "overLimit": "Boven de gebruikslimiet.",
+      "breakdown": "Kosten per resource",
+      "cpu": "CPU",
+      "memory": "Geheugen",
+      "egress": "Uitgaand verkeer",
+      "volume": "Volumes",
+      "backup": "Back-ups",
+      "deletedProjects": "Verwijderde projecten",
+      "noServices": "Geen services",
+      "deployedAt": "Gedeployd op {date}",
+      "status": {
+        "success": "Actief",
+        "sleeping": "Slaapt",
+        "failed": "Mislukt",
+        "crashed": "Gecrasht",
+        "building": "Bouwen",
+        "deploying": "Deployen",
+        "queued": "In de wachtrij",
+        "needsApproval": "Wacht op goedkeuring",
+        "removed": "Verwijderd",
+        "skipped": "Overgeslagen",
+        "none": "Nooit gedeployd",
+        "unknown": "Onbekend"
+      },
+      "unreadUsage": "De kosten konden niet worden gelezen: het token ziet de facturering mogelijk niet.",
+      "prices": "Kosten per project en service zijn gemeten gebruik tegen lijstprijzen; de factuur kan ook het abonnement en tegoeden bevatten.",
+      "form": {
+        "showUsage": "Kosten van de periode",
+        "showUsageHint": "Wat de factuurperiode tot nu toe heeft gekost, per project, service en resource. Vereist een token dat de facturering ziet.",
+        "hint": "Vereist een Railway-integratie met een accounttoken (of een workspacetoken en de bijbehorende Workspace ID). Leest alleen. Wordt elke 15 minuten bijgewerkt."
       }
     }
   },

@@ -483,6 +483,56 @@ export interface ClaudeUsagePayload {
   failed?: string[] // keys, limits, code
 }
 
+// Personal fork: Railway widget (docs/PERSONAL.md). Costs are US dollars.
+export interface RailwayWidgetConfig {
+  hide_usage: boolean
+}
+
+export interface RailwayServiceInfo {
+  name: string
+  // Railway's deployment status in lower case (success, failed, crashed,
+  // sleeping, building, ...); '' when it was never deployed
+  status: string
+  deployed_at?: string
+  cost: number
+}
+
+export interface RailwayProjectInfo {
+  name: string
+  cost: number
+  deleted?: boolean // the usage of projects that are gone, as one line
+  services: RailwayServiceInfo[]
+}
+
+export interface RailwayCostBreakdown {
+  cpu: number
+  memory: number
+  egress: number
+  volume: number
+  backup: number
+}
+
+export interface RailwayUsageInfo {
+  start: string
+  end: string
+  current: number
+  estimated: number | null
+  soft_limit: number | null
+  hard_limit: number | null
+  over_limit: boolean
+  breakdown: RailwayCostBreakdown
+}
+
+export interface RailwayPayload {
+  workspace: string
+  projects: RailwayProjectInfo[] // the dearest first
+  services: number
+  failed: number
+  last_deploy: string // '' when nothing was ever deployed
+  usage: RailwayUsageInfo | null // null when hidden or unread
+  unread?: string[] // usage
+}
+
 // Personal fork: a button for an action of an integration
 export interface ActionWidgetConfig {
   action: string

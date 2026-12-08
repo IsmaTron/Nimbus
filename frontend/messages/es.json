@@ -1382,6 +1382,10 @@
       "claude_usage": {
         "name": "Uso de Claude",
         "description": "Gasto, tokens, modelos y claves de la API de Claude, leído una vez al día"
+      },
+      "railway": {
+        "name": "Railway",
+        "description": "Todos los proyectos de un espacio de Railway: servicios, últimos despliegues y lo que cuesta el periodo"
       }
     },
     "card": {
@@ -1625,6 +1629,50 @@
         "showCode": "Claude Code",
         "showCodeHint": "Sesiones, líneas y commits de los últimos 7 días, cuando Claude Code funciona con una clave de API.",
         "hint": "Necesita una integración Claude (Anthropic) con una clave de administrador. Se actualiza una vez al día, porque Anthropic cierra el coste por días."
+      }
+    },
+    "railway": {
+      "period": "Del {start} al {end}",
+      "spend": "Gastado hasta hoy",
+      "estimated": "Factura estimada",
+      "projects": "Proyectos",
+      "services": "Servicios",
+      "failed": "Con fallo",
+      "lastDeploy": "Último despliegue",
+      "never": "Nunca",
+      "noProjects": "Este espacio no tiene proyectos.",
+      "limit": "Límite de uso: aviso a {soft}",
+      "limitHard": "Límite de uso: aviso a {soft}, corte a {hard}",
+      "overLimit": "Por encima del límite de uso.",
+      "breakdown": "Coste por recurso",
+      "cpu": "CPU",
+      "memory": "Memoria",
+      "egress": "Red de salida",
+      "volume": "Volúmenes",
+      "backup": "Copias",
+      "deletedProjects": "Proyectos eliminados",
+      "noServices": "Sin servicios",
+      "deployedAt": "Desplegado el {date}",
+      "status": {
+        "success": "Activo",
+        "sleeping": "Dormido",
+        "failed": "Fallido",
+        "crashed": "Caído",
+        "building": "Compilando",
+        "deploying": "Desplegando",
+        "queued": "En cola",
+        "needsApproval": "Pendiente de aprobar",
+        "removed": "Retirado",
+        "skipped": "Omitido",
+        "none": "Sin desplegar",
+        "unknown": "Desconocido"
+      },
+      "unreadUsage": "No se pudo leer el coste: puede que el token no vea la facturación.",
+      "prices": "El coste por proyecto y servicio es el uso medido a precios de lista; la factura puede llevar además el plan y los créditos.",
+      "form": {
+        "showUsage": "Coste del periodo",
+        "showUsageHint": "Lo que lleva gastado el periodo de facturación, por proyecto, servicio y recurso. Necesita un token que vea la facturación.",
+        "hint": "Necesita una integración Railway con un token de cuenta (o un token de espacio y su Workspace ID). Solo lee. Se actualiza cada 15 minutos."
       }
     }
   },

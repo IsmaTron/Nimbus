@@ -1382,6 +1382,10 @@
       "claude_usage": {
         "name": "Claude-Nutzung",
         "description": "Ausgaben, Tokens, Modelle und Schlüssel der Claude-API, einmal täglich gelesen"
+      },
+      "railway": {
+        "name": "Railway",
+        "description": "Alle Projekte eines Railway-Workspace: Dienste, letzte Deployments und was der Zeitraum kostet"
       }
     },
     "card": {
@@ -1625,6 +1629,50 @@
         "showCode": "Claude Code",
         "showCodeHint": "Sitzungen, Zeilen und Commits der letzten 7 Tage, wenn Claude Code mit einem API-Schlüssel läuft.",
         "hint": "Braucht eine Integration Claude (Anthropic) mit einem Admin-API-Schlüssel. Aktualisiert einmal täglich, weil Anthropic die Kosten pro Tag abschließt."
+      }
+    },
+    "railway": {
+      "period": "{start} bis {end}",
+      "spend": "Bisher ausgegeben",
+      "estimated": "Geschätzte Rechnung",
+      "projects": "Projekte",
+      "services": "Dienste",
+      "failed": "Fehlgeschlagen",
+      "lastDeploy": "Letztes Deployment",
+      "never": "Nie",
+      "noProjects": "Dieser Workspace hat keine Projekte.",
+      "limit": "Nutzungslimit: Warnung bei {soft}",
+      "limitHard": "Nutzungslimit: Warnung bei {soft}, Stopp bei {hard}",
+      "overLimit": "Über dem Nutzungslimit.",
+      "breakdown": "Kosten nach Ressource",
+      "cpu": "CPU",
+      "memory": "Arbeitsspeicher",
+      "egress": "Ausgehender Traffic",
+      "volume": "Volumes",
+      "backup": "Backups",
+      "deletedProjects": "Gelöschte Projekte",
+      "noServices": "Keine Dienste",
+      "deployedAt": "Deployt am {date}",
+      "status": {
+        "success": "Aktiv",
+        "sleeping": "Schläft",
+        "failed": "Fehlgeschlagen",
+        "crashed": "Abgestürzt",
+        "building": "Wird gebaut",
+        "deploying": "Wird deployt",
+        "queued": "In der Warteschlange",
+        "needsApproval": "Wartet auf Freigabe",
+        "removed": "Entfernt",
+        "skipped": "Übersprungen",
+        "none": "Nie deployt",
+        "unknown": "Unbekannt"
+      },
+      "unreadUsage": "Die Kosten konnten nicht gelesen werden: Das Token sieht die Abrechnung möglicherweise nicht.",
+      "prices": "Kosten pro Projekt und Dienst sind gemessene Nutzung zu Listenpreisen; die Rechnung kann zusätzlich den Tarif und Guthaben enthalten.",
+      "form": {
+        "showUsage": "Kosten des Zeitraums",
+        "showUsageHint": "Was der Abrechnungszeitraum bisher gekostet hat, nach Projekt, Dienst und Ressource. Braucht ein Token, das die Abrechnung sieht.",
+        "hint": "Braucht eine Railway-Integration mit einem Account-Token (oder einem Workspace-Token und dessen Workspace ID). Liest nur. Aktualisiert alle 15 Minuten."
       }
     }
   },

@@ -1382,6 +1382,10 @@
       "claude_usage": {
         "name": "Utilisation de Claude",
         "description": "Dépenses, tokens, modèles et clés de l’API Claude, lus une fois par jour"
+      },
+      "railway": {
+        "name": "Railway",
+        "description": "Tous les projets d’un espace Railway : services, derniers déploiements et ce que coûte la période"
       }
     },
     "card": {
@@ -1625,6 +1629,50 @@
         "showCode": "Claude Code",
         "showCodeHint": "Sessions, lignes et commits des 7 derniers jours, quand Claude Code fonctionne avec une clé d’API.",
         "hint": "Nécessite une intégration Claude (Anthropic) avec une clé d’API Admin. Mise à jour une fois par jour, car Anthropic clôture les coûts par jour."
+      }
+    },
+    "railway": {
+      "period": "Du {start} au {end}",
+      "spend": "Dépensé à ce jour",
+      "estimated": "Facture estimée",
+      "projects": "Projets",
+      "services": "Services",
+      "failed": "En échec",
+      "lastDeploy": "Dernier déploiement",
+      "never": "Jamais",
+      "noProjects": "Cet espace n’a aucun projet.",
+      "limit": "Limite d’utilisation : alerte à {soft}",
+      "limitHard": "Limite d’utilisation : alerte à {soft}, arrêt à {hard}",
+      "overLimit": "Au-dessus de la limite d’utilisation.",
+      "breakdown": "Coût par ressource",
+      "cpu": "CPU",
+      "memory": "Mémoire",
+      "egress": "Réseau sortant",
+      "volume": "Volumes",
+      "backup": "Sauvegardes",
+      "deletedProjects": "Projets supprimés",
+      "noServices": "Aucun service",
+      "deployedAt": "Déployé le {date}",
+      "status": {
+        "success": "Actif",
+        "sleeping": "En veille",
+        "failed": "Échoué",
+        "crashed": "Planté",
+        "building": "Compilation",
+        "deploying": "Déploiement",
+        "queued": "En file d’attente",
+        "needsApproval": "En attente d’approbation",
+        "removed": "Retiré",
+        "skipped": "Ignoré",
+        "none": "Jamais déployé",
+        "unknown": "Inconnu"
+      },
+      "unreadUsage": "Le coût n’a pas pu être lu : le jeton ne voit peut-être pas la facturation.",
+      "prices": "Le coût par projet et par service est l’utilisation mesurée aux prix publics ; la facture peut aussi inclure l’offre et les crédits.",
+      "form": {
+        "showUsage": "Coût de la période",
+        "showUsageHint": "Ce que la période de facturation a coûté jusqu’ici, par projet, service et ressource. Nécessite un jeton qui voit la facturation.",
+        "hint": "Nécessite une intégration Railway avec un jeton de compte (ou un jeton d’espace et son Workspace ID). Lecture seule. Mise à jour toutes les 15 minutes."
       }
     }
   },
