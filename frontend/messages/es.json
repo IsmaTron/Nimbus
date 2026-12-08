@@ -1981,6 +1981,14 @@
         "gridOrganizeTitle": "Todo a la vez.",
         "gridOrganize": "«Panel» → «Organizar pestañas y secciones…» mueve secciones y tarjetas entre pestañas."
       }
+    },
+    "widgetRefresh": {
+      "label": "Actualizar cada",
+      "hint": "Cada cuánto vuelve el servidor a leer los datos de este widget.",
+      "seconds": "{count, plural, one {# segundo} other {# segundos}}",
+      "minutes": "{count, plural, one {# minuto} other {# minutos}}",
+      "hours": "{count, plural, one {# hora} other {# horas}}",
+      "day": "Una vez al día"
     }
   }
 }

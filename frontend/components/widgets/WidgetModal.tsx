@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { api } from '@/lib/api'
 import type { Widget, WidgetTypeMeta } from '@/types'
 import BoardSelect from '@/components/boards/BoardSelect'
+import WidgetRefreshField from '@/components/personal/WidgetRefreshField'
 import { getWidgetDefinition, widgetConfig } from '@/components/widgets/registry'
 import { inputClass, labelClass } from '@/components/widgets/forms/fieldStyles'
 import IntegrationSelector from '@/components/integrations/IntegrationSelector'
@@ -79,6 +80,9 @@ export default function WidgetModal({
     return definition ? widgetConfig(definition, widget) : {}
   })
   const [integrationId, setIntegrationId] = useState(widget?.integration_id ?? '')
+  // Personal fork: the pace picked in this dialog; null keeps the widget's
+  // (or, for a new one, the type's own)
+  const [refresh, setRefresh] = useState<number | null>(null)
   // Another board moves the widget there; '' keeps it where it is
   const [moveTo, setMoveTo] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -97,6 +101,7 @@ export default function WidgetModal({
     setConfig(nextDefinition.defaultConfig)
     // An integration picked for another type may be of the wrong kind
     setIntegrationId('')
+    setRefresh(null)
     setError(null)
   }
 
@@ -116,6 +121,7 @@ export default function WidgetModal({
             title: title.trim(),
             config,
             ...integration,
+            ...(refresh !== null && { refresh_seconds: refresh }),
             ...(moveTo && { board_id: moveTo }),
           })
         : await api.createWidget({
@@ -125,6 +131,7 @@ export default function WidgetModal({
             group_id: groupId || undefined,
             board_id: boardId,
             ...integration,
+            ...(refresh !== null && { refresh_seconds: refresh }),
           })
       if (response.error || !response.data) {
         setError(response.error?.message || t('modal.saveFailed'))
@@ -258,6 +265,15 @@ export default function WidgetModal({
                 disabled={isSaving}
                 meta={typeMeta}
               />
+              {definition.polled && (
+                <WidgetRefreshField
+                  current={widget?.refresh_seconds ?? typeMeta?.default_refresh_seconds}
+                  min={typeMeta?.min_refresh_seconds}
+                  value={refresh}
+                  onChange={setRefresh}
+                  disabled={isSaving}
+                />
+              )}
               {widget && (
                 <BoardSelect
                   id="widget-board"

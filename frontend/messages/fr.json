@@ -1981,6 +1981,14 @@
         "gridOrganizeTitle": "Tout à la fois.",
         "gridOrganize": "« Tableau de bord » → « Organiser les onglets et les sections… » déplace sections et cartes entre onglets."
       }
+    },
+    "widgetRefresh": {
+      "label": "Actualiser toutes les",
+      "hint": "À quelle fréquence le serveur relit les données de ce widget.",
+      "seconds": "{count, plural, one {# seconde} other {# secondes}}",
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "hours": "{count, plural, one {# heure} other {# heures}}",
+      "day": "Une fois par jour"
     }
   }
 }

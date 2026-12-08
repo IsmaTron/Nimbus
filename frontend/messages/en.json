@@ -1981,6 +1981,14 @@
         "gridOrganizeTitle": "All at once.",
         "gridOrganize": "“Dashboard” → “Organize tabs and sections…” moves sections and cards between tabs."
       }
+    },
+    "widgetRefresh": {
+      "label": "Refresh every",
+      "hint": "How often the server reads this widget’s data again.",
+      "seconds": "{count, plural, one {# second} other {# seconds}}",
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "hours": "{count, plural, one {# hour} other {# hours}}",
+      "day": "Once a day"
     }
   }
 }

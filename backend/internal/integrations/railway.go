@@ -406,7 +406,7 @@ func railwayPeriod(ctx context.Context, conn *Conn, workspace string) (*RailwayU
 	customer := account.Workspace.Customer
 	usage := &RailwayUsage{Start: customer.BillingPeriod.Start, End: customer.BillingPeriod.End, Current: customer.CurrentUsage}
 	if limit := customer.UsageLimit; limit != nil {
-		usage.SoftLimit, usage.HardLimit, usage.OverLimit = limit.SoftLimit, limit.HardLimit, limit.IsOverLimit
+		usage.SoftLimit, usage.HardLimit, usage.OverLimit = railwayLimit(limit.SoftLimit), railwayLimit(limit.HardLimit), limit.IsOverLimit
 	}
 
 	var (
@@ -457,6 +457,15 @@ func railwayPeriod(ctx context.Context, conn *Conn, workspace string) (*RailwayU
 	}
 	usage.Current = roundCost(usage.Current)
 	return usage, rows.Usage, nil
+}
+
+// railwayLimit is a usage limit in dollars, nil when none is set: Railway
+// answers 0 for an alert that was never configured
+func railwayLimit(dollars *float64) *float64 {
+	if dollars == nil || *dollars <= 0 {
+		return nil
+	}
+	return dollars
 }
 
 // RailwayOverview reads the report. The projects must answer; usage that

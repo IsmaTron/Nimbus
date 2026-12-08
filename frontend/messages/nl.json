@@ -1981,6 +1981,14 @@
         "gridOrganizeTitle": "Alles tegelijk.",
         "gridOrganize": "“Dashboard” → “Tabbladen en secties ordenen…” verplaatst secties en kaarten tussen tabbladen."
       }
+    },
+    "widgetRefresh": {
+      "label": "Vernieuwen elke",
+      "hint": "Hoe vaak de server de gegevens van deze widget opnieuw leest.",
+      "seconds": "{count, plural, one {# seconde} other {# seconden}}",
+      "minutes": "{count, plural, one {# minuut} other {# minuten}}",
+      "hours": "{count, plural, one {# uur} other {# uur}}",
+      "day": "Eén keer per dag"
     }
   }
 }
