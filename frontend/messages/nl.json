@@ -1386,6 +1386,10 @@
       "railway": {
         "name": "Railway",
         "description": "Alle projecten van een Railway-workspace: services, laatste deployments en wat de periode kost"
+      },
+      "proxmox": {
+        "name": "Proxmox",
+        "description": "Een Proxmox-node of -cluster: CPU, geheugen en schijf, alle virtuele machines en containers, en de opslag"
       }
     },
     "card": {
@@ -1673,6 +1677,40 @@
         "showUsage": "Kosten van de periode",
         "showUsageHint": "Wat de factuurperiode tot nu toe heeft gekost, per project, service en resource. Vereist een token dat de facturering ziet.",
         "hint": "Vereist een Railway-integratie met een accounttoken (of een workspacetoken en de bijbehorende Workspace ID). Leest alleen. Wordt elke 15 minuten bijgewerkt."
+      }
+    },
+    "proxmox": {
+      "version": "Proxmox VE {version}",
+      "vms": "Virtuele machines",
+      "containers": "Containers",
+      "nodes": "Nodes online",
+      "uptime": "Uptime",
+      "versionLabel": "Versie",
+      "cpu": "CPU",
+      "cpuOf": "{percent} van {cores, plural, one {# kern} other {# kernen}}",
+      "memory": "Geheugen",
+      "disk": "Rootschijf",
+      "offline": "Offline",
+      "online": "Online",
+      "running": "Actief",
+      "stopped": "Gestopt",
+      "stoppedLxc": "Gestopt",
+      "paused": "Gepauzeerd",
+      "locked": "Vergrendeling: {lock}",
+      "none": "Geen",
+      "cores": "{cores, plural, one {# kern} other {# kernen}}",
+      "storage": "Opslag",
+      "shared": "gedeeld",
+      "inactive": "niet beschikbaar",
+      "days": "{days} d {hours} u",
+      "hours": "{hours} u {minutes} min",
+      "minutes": "{minutes} min",
+      "form": {
+        "hideStopped": "Gestopte gasten verbergen",
+        "hideStoppedHint": "Alleen de machines en containers die draaien. De tellers tellen ze nog steeds allemaal.",
+        "showStorage": "Opslag",
+        "showStorageHint": "Hoe vol elke opslag is.",
+        "hint": "Vereist een Proxmox VE-integratie met een API-token; de rol PVEAuditor is genoeg. Leest alleen."
       }
     }
   },

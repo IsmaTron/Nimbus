@@ -1386,6 +1386,10 @@
       "railway": {
         "name": "Railway",
         "description": "Every project of a Railway workspace: services, latest deployments and what the period has cost"
+      },
+      "proxmox": {
+        "name": "Proxmox",
+        "description": "A Proxmox node or cluster: CPU, memory and disk, every virtual machine and container, and the storage"
       }
     },
     "card": {
@@ -1673,6 +1677,40 @@
         "showUsage": "Cost of the period",
         "showUsageHint": "What the billing period has cost, by project, service and resource. Needs a token that can see billing.",
         "hint": "Needs a Railway integration with an account token (or a workspace token and its Workspace ID). It only reads. It refreshes every 15 minutes."
+      }
+    },
+    "proxmox": {
+      "version": "Proxmox VE {version}",
+      "vms": "Virtual machines",
+      "containers": "Containers",
+      "nodes": "Nodes online",
+      "uptime": "Uptime",
+      "versionLabel": "Version",
+      "cpu": "CPU",
+      "cpuOf": "{percent} of {cores, plural, one {# core} other {# cores}}",
+      "memory": "Memory",
+      "disk": "Root disk",
+      "offline": "Offline",
+      "online": "Online",
+      "running": "Running",
+      "stopped": "Stopped",
+      "stoppedLxc": "Stopped",
+      "paused": "Paused",
+      "locked": "Lock: {lock}",
+      "none": "None",
+      "cores": "{cores, plural, one {# core} other {# cores}}",
+      "storage": "Storage",
+      "shared": "shared",
+      "inactive": "not available",
+      "days": "{days} d {hours} h",
+      "hours": "{hours} h {minutes} min",
+      "minutes": "{minutes} min",
+      "form": {
+        "hideStopped": "Hide stopped guests",
+        "hideStoppedHint": "Only the machines and containers that are running. The counts keep all of them.",
+        "showStorage": "Storage",
+        "showStorageHint": "How full each storage is.",
+        "hint": "Needs a Proxmox VE integration with an API token; the PVEAuditor role is enough. It only reads."
       }
     }
   },

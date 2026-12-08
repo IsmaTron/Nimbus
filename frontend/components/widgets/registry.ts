@@ -13,6 +13,7 @@ import {
   DocumentTextIcon,
   GlobeAltIcon,
   RocketLaunchIcon,
+  ServerStackIcon,
   RssIcon,
 } from '@heroicons/react/24/outline'
 import type {
@@ -27,6 +28,7 @@ import type {
   EmbedWidgetConfig,
   FredWidgetConfig,
   NoteWidgetConfig,
+  ProxmoxWidgetConfig,
   RailwayWidgetConfig,
   RssWidgetConfig,
   Snapshot,
@@ -49,6 +51,7 @@ import FredWidget from '@/components/widgets/renderers/FredWidget'
 import ActionWidget from '@/components/widgets/renderers/ActionWidget'
 import ClaudeUsageWidget from '@/components/widgets/renderers/ClaudeUsageWidget'
 import RailwayWidget from '@/components/widgets/renderers/RailwayWidget'
+import ProxmoxWidget from '@/components/widgets/renderers/ProxmoxWidget'
 import ClockForm from '@/components/widgets/forms/ClockForm'
 import NoteForm from '@/components/widgets/forms/NoteForm'
 import BookmarksForm from '@/components/widgets/forms/BookmarksForm'
@@ -63,6 +66,7 @@ import FredForm from '@/components/widgets/forms/FredForm'
 import ActionForm from '@/components/widgets/forms/ActionForm'
 import ClaudeUsageForm from '@/components/widgets/forms/ClaudeUsageForm'
 import RailwayForm from '@/components/widgets/forms/RailwayForm'
+import ProxmoxForm from '@/components/widgets/forms/ProxmoxForm'
 
 export interface WidgetRendererProps<C> {
   widget: Widget
@@ -99,6 +103,7 @@ export type WidgetType =
   | 'action'
   | 'claude_usage'
   | 'railway'
+  | 'proxmox'
 
 // Frontend half of a widget type. Sizes, category and integration needs
 // come from the backend (GET /widgets/types).
@@ -230,6 +235,14 @@ const definitions: WidgetDefinition[] = [
     defaultConfig: { hide_usage: false },
     Renderer: RailwayWidget,
     ConfigForm: RailwayForm,
+  }),
+  defineWidget<ProxmoxWidgetConfig>({
+    type: 'proxmox',
+    icon: ServerStackIcon,
+    polled: true,
+    defaultConfig: { hide_stopped: false, hide_storage: false },
+    Renderer: ProxmoxWidget,
+    ConfigForm: ProxmoxForm,
   }),
 ]
 
