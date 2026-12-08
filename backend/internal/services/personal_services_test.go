@@ -235,3 +235,41 @@ func TestReleaseChecker(t *testing.T) {
 	assert.Contains(t, store.saved["limited"][2], "request limit")
 	assert.Contains(t, store.saved["broken"][2], "status 500")
 }
+
+// A kind can ask for a calmer pace than a minute: Claude's cost closes once a day
+func TestIntegrationService_KindRefreshPace(t *testing.T) {
+	svc, _ := newTestIntegrationService(t)
+	ctx := context.Background()
+	request := func() *models.IntegrationRequest {
+		return &models.IntegrationRequest{
+			Kind: "anthropic", Name: "Claude", BaseURL: "https://api.anthropic.com",
+			Credentials: &models.IntegrationCredentials{APIKey: "sk-ant-admin-test"},
+		}
+	}
+
+	integration, err := svc.Create(ctx, "user-1", false, request())
+	require.NoError(t, err)
+	assert.Equal(t, 86400, integration.RefreshSeconds, "the kind's own default")
+
+	minute, hour := 60, 3600
+	fast := request()
+	fast.RefreshSeconds = &minute
+	_, err = svc.Create(ctx, "user-1", false, fast)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "between 3600 and 86400")
+
+	// An edit keeps the stored pace, and may shorten it down to the kind's minimum
+	updated, err := svc.Update(ctx, integration.ID, "user-1", false, &models.IntegrationRequest{Name: "Claude API"})
+	require.NoError(t, err)
+	assert.Equal(t, 86400, updated.RefreshSeconds)
+	updated, err = svc.Update(ctx, integration.ID, "user-1", false, &models.IntegrationRequest{RefreshSeconds: &hour})
+	require.NoError(t, err)
+	assert.Equal(t, 3600, updated.RefreshSeconds)
+	_, err = svc.Update(ctx, integration.ID, "user-1", false, &models.IntegrationRequest{RefreshSeconds: &minute})
+	require.Error(t, err)
+
+	// Other kinds keep the usual default and minimum
+	other, err := svc.Create(ctx, "user-1", false, apiKeyRequest("http://192.168.1.10:8989"))
+	require.NoError(t, err)
+	assert.Equal(t, defaultRefreshSeconds, other.RefreshSeconds)
+}

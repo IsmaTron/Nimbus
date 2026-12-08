@@ -4,6 +4,7 @@ import {
   BookmarkIcon,
   CalendarDaysIcon,
   ChartBarIcon,
+  ChartPieIcon,
   ClockIcon,
   CloudIcon,
   CodeBracketIcon,
@@ -18,6 +19,7 @@ import type {
   BookmarksWidgetConfig,
   CalendarWidgetConfig,
   CardSize,
+  ClaudeUsageWidgetConfig,
   ClockWidgetConfig,
   CustomApiWidgetConfig,
   DockerContainersWidgetConfig,
@@ -43,6 +45,7 @@ import DockerContainersWidget from '@/components/widgets/renderers/DockerContain
 import CalendarWidget from '@/components/widgets/renderers/CalendarWidget'
 import FredWidget from '@/components/widgets/renderers/FredWidget'
 import ActionWidget from '@/components/widgets/renderers/ActionWidget'
+import ClaudeUsageWidget from '@/components/widgets/renderers/ClaudeUsageWidget'
 import ClockForm from '@/components/widgets/forms/ClockForm'
 import NoteForm from '@/components/widgets/forms/NoteForm'
 import BookmarksForm from '@/components/widgets/forms/BookmarksForm'
@@ -55,6 +58,7 @@ import DockerContainersForm from '@/components/widgets/forms/DockerContainersFor
 import CalendarForm from '@/components/widgets/forms/CalendarForm'
 import FredForm from '@/components/widgets/forms/FredForm'
 import ActionForm from '@/components/widgets/forms/ActionForm'
+import ClaudeUsageForm from '@/components/widgets/forms/ClaudeUsageForm'
 
 export interface WidgetRendererProps<C> {
   widget: Widget
@@ -89,6 +93,7 @@ export type WidgetType =
   | 'iframe'
   | 'fred'
   | 'action'
+  | 'claude_usage'
 
 // Frontend half of a widget type. Sizes, category and integration needs
 // come from the backend (GET /widgets/types).
@@ -204,6 +209,14 @@ const definitions: WidgetDefinition[] = [
     defaultConfig: { action: '', label: '' },
     Renderer: ActionWidget,
     ConfigForm: ActionForm,
+  }),
+  defineWidget<ClaudeUsageWidgetConfig>({
+    type: 'claude_usage',
+    icon: ChartPieIcon,
+    polled: true,
+    defaultConfig: { days: 30, hide_keys: false, hide_limits: false, hide_code: false },
+    Renderer: ClaudeUsageWidget,
+    ConfigForm: ClaudeUsageForm,
   }),
 ]
 

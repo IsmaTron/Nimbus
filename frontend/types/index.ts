@@ -173,6 +173,9 @@ export interface IntegrationKindMeta {
   hint?: string // extra help under the URL
   admin_only?: boolean // only listed for admins
   actions?: IntegrationAction[] // personal fork: what the kind can do on request
+  // Personal fork: the kind's own pace, for apps whose data changes once a day
+  default_refresh_seconds?: number
+  min_refresh_seconds?: number
 }
 
 // Personal fork: an action of an integration kind (see lib/personal.ts)
@@ -414,6 +417,69 @@ export interface FredSeries {
 
 export interface FredPayload {
   series: FredSeries[]
+}
+
+// Personal fork: Claude usage widget (docs/PERSONAL.md). The report covers
+// closed UTC days; costs are US dollars.
+export interface ClaudeUsageWidgetConfig {
+  days: number
+  hide_keys: boolean
+  hide_limits: boolean
+  hide_code: boolean
+}
+
+export interface ClaudeTokens {
+  input: number // not read from the cache
+  output: number
+  cache_read: number
+  cache_write: number
+}
+
+export interface ClaudeDay extends ClaudeTokens {
+  date: string // 2026-12-07
+  cost: number
+}
+
+export interface ClaudeModelUsage extends ClaudeTokens {
+  model: string
+  cost: number
+}
+
+export interface ClaudeKey {
+  name: string
+  status?: string // active, inactive, archived, expired; deleted for keys that are gone
+  tokens: number
+  console?: boolean // usage without a key: the Console's playground
+}
+
+export interface ClaudeLimit {
+  name: string
+  kind: string // model_group, batch, ...
+  limits: Record<string, number> // by limiter, e.g. requests_per_minute
+}
+
+export interface ClaudeCode {
+  days: number
+  sessions: number
+  lines_added: number
+  lines_removed: number
+  commits: number
+  pull_requests: number
+  cost: number
+}
+
+export interface ClaudeUsagePayload {
+  organization: string
+  days: number
+  until: string // the last day in the report
+  daily: ClaudeDay[] // old to new, every day
+  totals: ClaudeTokens & { cost: number; other_cost: number; web_searches: number }
+  models: ClaudeModelUsage[]
+  // null when hidden or when it could not be read (see failed)
+  keys: ClaudeKey[] | null
+  limits: ClaudeLimit[] | null
+  code: ClaudeCode | null
+  failed?: string[] // keys, limits, code
 }
 
 // Personal fork: a button for an action of an integration

@@ -15,6 +15,9 @@ import type {
   IntegrationTestResult,
 } from '@/types'
 
+// What a kind without a pace of its own starts with
+const DEFAULT_REFRESH_SECONDS = 60
+
 interface IntegrationFormProps {
   kinds: IntegrationKindMeta[]
   // Edits this integration when set, otherwise adds a new one
@@ -77,7 +80,9 @@ export default function IntegrationForm({
     )
   )
   const [verifyTls, setVerifyTls] = useState(integration?.verify_tls ?? true)
-  const [refreshSeconds, setRefreshSeconds] = useState(integration?.refresh_seconds ?? 60)
+  const [refreshSeconds, setRefreshSeconds] = useState(
+    integration?.refresh_seconds ?? meta?.default_refresh_seconds ?? DEFAULT_REFRESH_SECONDS
+  )
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [isTesting, setIsTesting] = useState(false)
@@ -94,6 +99,10 @@ export default function IntegrationForm({
     if (!name.trim() || name === meta?.name) setName(nextMeta?.name ?? '')
     setKind(next)
     setAuthType(nextMeta?.auth_types[0] ?? 'none')
+    // Follow the kind's pace unless the user typed their own
+    if (refreshSeconds === (meta?.default_refresh_seconds ?? DEFAULT_REFRESH_SECONDS)) {
+      setRefreshSeconds(nextMeta?.default_refresh_seconds ?? DEFAULT_REFRESH_SECONDS)
+    }
     setOptions({})
     // An error or a test result was about the other kind
     setError(null)
@@ -402,7 +411,7 @@ export default function IntegrationForm({
               <input
                 id="integration-refresh"
                 type="number"
-                min={10}
+                min={meta?.min_refresh_seconds ?? 10}
                 max={86400}
                 value={refreshSeconds}
                 onChange={(e) => setRefreshSeconds(Number(e.target.value))}

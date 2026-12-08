@@ -1378,6 +1378,10 @@
       "action": {
         "name": "Actieknop",
         "description": "Voert een actie van een integratie uit: een webhook, een VM-wissel, een synchronisatie"
+      },
+      "claude_usage": {
+        "name": "Claude-gebruik",
+        "description": "Uitgaven, tokens, modellen en sleutels van de Claude-API, eenmaal per dag gelezen"
       }
     },
     "card": {
@@ -1569,6 +1573,56 @@
         "pick": "Kies een actie",
         "actionHint": "Het moet een actie zijn van de integratie die voor deze widget is gekozen.",
         "label": "Tekst op de knop (optioneel)"
+      }
+    },
+    "claudeUsage": {
+      "period": "{days} dagen tot en met {date}",
+      "spend": "Uitgaven",
+      "lastDay": "Laatste dag",
+      "average": "Daggemiddelde",
+      "tokens": "Tokens",
+      "tokensSplit": "{input} invoer · {output} uitvoer",
+      "chartCost": "Uitgaven per dag over de laatste {days} dagen",
+      "chartTokens": "Tokens per dag over de laatste {days} dagen",
+      "bar": "{date}: {cost}, {tokens} tokens",
+      "noUsage": "Geen API-gebruik in deze {days} dagen.",
+      "models": "Per model",
+      "tokenKinds": "Tokens per soort",
+      "input": "Invoer",
+      "output": "Uitvoer",
+      "cacheRead": "Cache gelezen",
+      "cacheWrite": "Cache geschreven",
+      "keys": "API-sleutels",
+      "console": "Console (zonder sleutel)",
+      "deletedKeys": "Verwijderde sleutels",
+      "inactive": "inactief",
+      "limits": "Limieten per minuut",
+      "limitGroup": "Groep",
+      "limitRequests": "Verzoeken",
+      "limitInput": "Invoertokens",
+      "limitOutput": "Uitvoertokens",
+      "code": "Claude Code, laatste {days} dagen",
+      "codeShort": "Claude Code",
+      "sessions": "Sessies",
+      "linesAdded": "Regels toegevoegd",
+      "linesRemoved": "Regels verwijderd",
+      "commits": "Commits",
+      "pullRequests": "Pull requests",
+      "codeCost": "Geschatte kosten",
+      "otherCost": "{cost} van de uitgaven zijn tools: zoeken op het web en code uitvoeren.",
+      "webSearches": "Zoekopdrachten op het web: {count}",
+      "failed": "Kon niet worden gelezen: {sections}",
+      "scope": "Alleen het API-gebruik van deze organisatie. Pro- en Max-abonnementen horen er niet bij.",
+      "form": {
+        "days": "Periode",
+        "daysOption": "De laatste {count} dagen",
+        "showKeys": "API-sleutels",
+        "showKeysHint": "De tokens die met elke sleutel zijn verbruikt. Nooit de sleutel zelf.",
+        "showLimits": "Limieten",
+        "showLimitsHint": "Verzoeken en tokens per minuut van elke modelfamilie.",
+        "showCode": "Claude Code",
+        "showCodeHint": "Sessies, regels en commits van de laatste 7 dagen, als Claude Code met een API-sleutel werkt.",
+        "hint": "Vereist een integratie Claude (Anthropic) met een Admin API-sleutel. Wordt eenmaal per dag bijgewerkt, omdat Anthropic de kosten per dag afsluit."
       }
     }
   },

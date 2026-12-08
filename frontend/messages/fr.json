@@ -1378,6 +1378,10 @@
       "action": {
         "name": "Bouton d'action",
         "description": "Exécute une action d'une intégration : webhook, bascule de VM, synchronisation"
+      },
+      "claude_usage": {
+        "name": "Utilisation de Claude",
+        "description": "Dépenses, tokens, modèles et clés de l’API Claude, lus une fois par jour"
       }
     },
     "card": {
@@ -1569,6 +1573,56 @@
         "pick": "Choisir une action",
         "actionHint": "Elle doit appartenir à l'intégration choisie pour ce widget.",
         "label": "Texte du bouton (facultatif)"
+      }
+    },
+    "claudeUsage": {
+      "period": "{days} jours jusqu’au {date}",
+      "spend": "Dépenses",
+      "lastDay": "Dernier jour",
+      "average": "Moyenne par jour",
+      "tokens": "Tokens",
+      "tokensSplit": "{input} en entrée · {output} en sortie",
+      "chartCost": "Dépenses par jour sur les {days} derniers jours",
+      "chartTokens": "Tokens par jour sur les {days} derniers jours",
+      "bar": "{date} : {cost}, {tokens} tokens",
+      "noUsage": "Aucune utilisation de l’API sur ces {days} jours.",
+      "models": "Par modèle",
+      "tokenKinds": "Tokens par type",
+      "input": "Entrée",
+      "output": "Sortie",
+      "cacheRead": "Lectures du cache",
+      "cacheWrite": "Écritures du cache",
+      "keys": "Clés d’API",
+      "console": "Console (sans clé)",
+      "deletedKeys": "Clés supprimées",
+      "inactive": "inactive",
+      "limits": "Limites par minute",
+      "limitGroup": "Groupe",
+      "limitRequests": "Requêtes",
+      "limitInput": "Tokens d’entrée",
+      "limitOutput": "Tokens de sortie",
+      "code": "Claude Code, {days} derniers jours",
+      "codeShort": "Claude Code",
+      "sessions": "Sessions",
+      "linesAdded": "Lignes ajoutées",
+      "linesRemoved": "Lignes supprimées",
+      "commits": "Commits",
+      "pullRequests": "Pull requests",
+      "codeCost": "Coût estimé",
+      "otherCost": "{cost} des dépenses sont des outils : recherche web et exécution de code.",
+      "webSearches": "Recherches web : {count}",
+      "failed": "Lecture impossible : {sections}",
+      "scope": "Uniquement l’utilisation de l’API de cette organisation. Les offres Pro et Max n’en font pas partie.",
+      "form": {
+        "days": "Période",
+        "daysOption": "Les {count} derniers jours",
+        "showKeys": "Clés d’API",
+        "showKeysHint": "Les tokens dépensés avec chaque clé. Jamais la clé elle-même.",
+        "showLimits": "Limites",
+        "showLimitsHint": "Requêtes et tokens par minute de chaque famille de modèles.",
+        "showCode": "Claude Code",
+        "showCodeHint": "Sessions, lignes et commits des 7 derniers jours, quand Claude Code fonctionne avec une clé d’API.",
+        "hint": "Nécessite une intégration Claude (Anthropic) avec une clé d’API Admin. Mise à jour une fois par jour, car Anthropic clôture les coûts par jour."
       }
     }
   },

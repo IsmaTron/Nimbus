@@ -374,6 +374,10 @@ func (s *IntegrationService) buildIntegration(req *models.IntegrationRequest, cu
 	if meta.AdminOnly && !isAdmin {
 		return nil, nil, invalid("Only admins can set up %s integrations", meta.Name)
 	}
+	// Personal fork: a kind may ask for a calmer pace than the usual one
+	if current == nil && meta.DefaultRefreshSeconds > 0 {
+		in.RefreshSeconds = meta.DefaultRefreshSeconds
+	}
 
 	if name := strings.TrimSpace(req.Name); name != "" {
 		in.Name = name
@@ -416,8 +420,8 @@ func (s *IntegrationService) buildIntegration(req *models.IntegrationRequest, cu
 	if req.RefreshSeconds != nil {
 		in.RefreshSeconds = *req.RefreshSeconds
 	}
-	if in.RefreshSeconds < minRefreshSeconds || in.RefreshSeconds > maxRefreshSeconds {
-		return nil, nil, invalid("Refresh interval must be between %d and %d seconds", minRefreshSeconds, maxRefreshSeconds)
+	if minRefresh := max(minRefreshSeconds, meta.MinRefreshSeconds); in.RefreshSeconds < minRefresh || in.RefreshSeconds > maxRefreshSeconds {
+		return nil, nil, invalid("Refresh interval must be between %d and %d seconds", minRefresh, maxRefreshSeconds)
 	}
 
 	// On update, omitted options keep the stored ones

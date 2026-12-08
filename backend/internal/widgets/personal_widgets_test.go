@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/nimbus/backend/internal/integrations"
 	"github.com/nimbus/backend/internal/models"
@@ -86,4 +88,70 @@ func TestActionKindsMatchTheActors(t *testing.T) {
 	assert.ElementsMatch(t, integrations.ActorKinds(), actionIntegrationKinds)
 	w, _ := Get("action")
 	assert.True(t, w.Meta().Static)
+}
+
+func TestClaudeUsageValidate(t *testing.T) {
+	runConfigCases(t, "claude_usage", []configCase{
+		{"defaults", `{}`, `{"days":30,"hide_keys":false,"hide_limits":false,"hide_code":false}`, ""},
+		{"full", `{"days":7,"hide_keys":true,"hide_limits":true,"hide_code":true,"extra":1}`,
+			`{"days":7,"hide_keys":true,"hide_limits":true,"hide_code":true}`, ""},
+		{"too few days", `{"days":3}`, "", "7 to 31 days"},
+		{"too many days", `{"days":90}`, "", "7 to 31 days"},
+	})
+	w, _ := Get("claude_usage")
+	meta := w.Meta()
+	// Cost closes once a day: that is the pace unless the user asks for more
+	assert.Equal(t, 86400, meta.DefaultRefreshSeconds)
+	assert.Equal(t, 3600, meta.MinRefreshSeconds)
+	assert.Equal(t, []string{"anthropic"}, meta.IntegrationKinds)
+}
+
+func TestClaudeUsageFetch(t *testing.T) {
+	// The requests of a report run side by side
+	var (
+		mu    sync.Mutex
+		paths []string
+	)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "admin", r.Header.Get("x-api-key"))
+		mu.Lock()
+		paths = append(paths, r.URL.Path)
+		mu.Unlock()
+		switch r.URL.Path {
+		case "/v1/organizations/me":
+			fmt.Fprint(w, `{"id":"org-1","name":"Homelab"}`)
+		case "/v1/organizations/usage_report/messages":
+			assert.Equal(t, "2026-12-01T00:00:00Z", r.URL.Query().Get("starting_at"))
+			assert.Equal(t, "2026-12-08T00:00:00Z", r.URL.Query().Get("ending_at"))
+			fmt.Fprint(w, `{"data":[{"starting_at":"2026-12-07T00:00:00Z","results":[{"model":"claude-sonnet-5-5","uncached_input_tokens":10,"output_tokens":5}]}],"has_more":false}`)
+		case "/v1/organizations/cost_report":
+			fmt.Fprint(w, `{"data":[{"starting_at":"2026-12-07T00:00:00Z","results":[{"amount":"250","model":"claude-sonnet-5-5"}]}],"has_more":false}`)
+		default:
+			t.Errorf("unexpected request %s", r.URL.Path)
+		}
+	}))
+	t.Cleanup(server.Close)
+	claudeNow = func() time.Time { return time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC) }
+	t.Cleanup(func() { claudeNow = time.Now })
+	conn := &integrations.Conn{BaseURL: server.URL, Creds: models.IntegrationCredentials{APIKey: "admin"}, Client: http.DefaultClient, State: &integrations.State{}}
+	w, _ := Get("claude_usage")
+	fetch := func(config string, conn *integrations.Conn) (any, error) {
+		return w.(Fetcher).Fetch(context.Background(), &FetchRequest{Config: json.RawMessage(config), Client: http.DefaultClient, Integration: conn})
+	}
+
+	// With the extras hidden only the report itself is asked for
+	got, err := fetch(`{"days":7,"hide_keys":true,"hide_limits":true,"hide_code":true}`, conn)
+	require.NoError(t, err)
+	report := got.(*integrations.ClaudeReport)
+	assert.Equal(t, "Homelab", report.Organization)
+	assert.Equal(t, "2026-12-07", report.Until)
+	assert.Len(t, report.Daily, 7)
+	assert.InDelta(t, 2.5, report.Totals.Cost, 1e-9)
+	assert.Equal(t, int64(15), report.Totals.Total())
+	mu.Lock()
+	assert.Len(t, paths, 3)
+	mu.Unlock()
+
+	_, err = fetch(`{"days":7}`, nil)
+	assert.ErrorContains(t, err, "no Claude integration")
 }
