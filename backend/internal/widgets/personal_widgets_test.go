@@ -219,3 +219,58 @@ func TestRailwayFetch(t *testing.T) {
 	_, err = fetch(`{}`, nil)
 	assert.ErrorContains(t, err, "no Railway integration")
 }
+
+func TestProxmoxValidate(t *testing.T) {
+	runConfigCases(t, "proxmox", []configCase{
+		{"defaults", `{}`, `{"hide_stopped":false,"hide_storage":false}`, ""},
+		{"full", `{"hide_stopped":true,"hide_storage":true,"extra":1}`, `{"hide_stopped":true,"hide_storage":true}`, ""},
+	})
+	w, _ := Get("proxmox")
+	assert.Equal(t, []string{"proxmox"}, w.Meta().IntegrationKinds)
+}
+
+func TestProxmoxFetch(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "PVEAPIToken=nimbus@pve!ro=abc", r.Header.Get("Authorization"))
+		switch r.URL.Path {
+		case "/api2/json/version":
+			fmt.Fprint(w, `{"data":{"version":"8.4.1"}}`)
+		case "/api2/json/cluster/resources":
+			fmt.Fprint(w, `{"data":[
+				{"type":"node","node":"pve","status":"online","cpu":0.25,"maxcpu":8},
+				{"type":"qemu","node":"pve","vmid":100,"name":"dev","status":"running"},
+				{"type":"qemu","node":"pve","vmid":130,"name":"bazzite","status":"stopped"},
+				{"type":"lxc","node":"pve","vmid":113,"name":"docker","status":"running"},
+				{"type":"storage","node":"pve","storage":"local","status":"available","disk":1,"maxdisk":2}
+			]}`)
+		default:
+			t.Errorf("unexpected request %s", r.URL.Path)
+		}
+	}))
+	t.Cleanup(server.Close)
+	conn := &integrations.Conn{BaseURL: server.URL, Creds: models.IntegrationCredentials{Token: "nimbus@pve!ro=abc"}, Client: http.DefaultClient, State: &integrations.State{}}
+	w, _ := Get("proxmox")
+	fetch := func(config string, conn *integrations.Conn) (*integrations.ProxmoxReport, error) {
+		got, err := w.(Fetcher).Fetch(context.Background(), &FetchRequest{Config: json.RawMessage(config), Client: http.DefaultClient, Integration: conn})
+		if err != nil {
+			return nil, err
+		}
+		return got.(*integrations.ProxmoxReport), nil
+	}
+
+	report, err := fetch(`{}`, conn)
+	require.NoError(t, err)
+	assert.Equal(t, "8.4.1", report.Version)
+	assert.Len(t, report.Guests, 3)
+	assert.Len(t, report.Storages, 1)
+
+	// Hidden guests still count; hidden storage is an empty list, not a missing one
+	report, err = fetch(`{"hide_stopped":true,"hide_storage":true}`, conn)
+	require.NoError(t, err)
+	assert.Len(t, report.Guests, 2)
+	assert.Equal(t, integrations.ProxmoxCount{Running: 1, Total: 2}, report.VMs)
+	assert.Equal(t, []integrations.ProxmoxStorage{}, report.Storages)
+
+	_, err = fetch(`{}`, nil)
+	assert.ErrorContains(t, err, "no Proxmox integration")
+}

@@ -1386,6 +1386,10 @@
       "railway": {
         "name": "Railway",
         "description": "Todos los proyectos de un espacio de Railway: servicios, últimos despliegues y lo que cuesta el periodo"
+      },
+      "proxmox": {
+        "name": "Proxmox",
+        "description": "Un nodo o clúster de Proxmox: CPU, memoria y disco, todas las máquinas virtuales y contenedores, y el almacenamiento"
       }
     },
     "card": {
@@ -1673,6 +1677,40 @@
         "showUsage": "Coste del periodo",
         "showUsageHint": "Lo que lleva gastado el periodo de facturación, por proyecto, servicio y recurso. Necesita un token que vea la facturación.",
         "hint": "Necesita una integración Railway con un token de cuenta (o un token de espacio y su Workspace ID). Solo lee. Se actualiza cada 15 minutos."
+      }
+    },
+    "proxmox": {
+      "version": "Proxmox VE {version}",
+      "vms": "Máquinas virtuales",
+      "containers": "Contenedores",
+      "nodes": "Nodos en línea",
+      "uptime": "Encendido",
+      "versionLabel": "Versión",
+      "cpu": "CPU",
+      "cpuOf": "{percent} de {cores, plural, one {# núcleo} other {# núcleos}}",
+      "memory": "Memoria",
+      "disk": "Disco raíz",
+      "offline": "Apagado",
+      "online": "En línea",
+      "running": "En marcha",
+      "stopped": "Parada",
+      "stoppedLxc": "Parado",
+      "paused": "En pausa",
+      "locked": "Bloqueo: {lock}",
+      "none": "Ninguno",
+      "cores": "{cores, plural, one {# núcleo} other {# núcleos}}",
+      "storage": "Almacenamiento",
+      "shared": "compartido",
+      "inactive": "no disponible",
+      "days": "{days} d {hours} h",
+      "hours": "{hours} h {minutes} min",
+      "minutes": "{minutes} min",
+      "form": {
+        "hideStopped": "Ocultar lo que está parado",
+        "hideStoppedHint": "Solo las máquinas y contenedores en marcha. Los recuentos siguen contando todos.",
+        "showStorage": "Almacenamiento",
+        "showStorageHint": "Cuánto de lleno está cada almacenamiento.",
+        "hint": "Necesita una integración Proxmox VE con un token de API; basta el rol PVEAuditor. Solo lee."
       }
     }
   },

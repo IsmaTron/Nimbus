@@ -534,6 +534,64 @@ export interface RailwayPayload {
   unread?: string[] // usage
 }
 
+// Personal fork: Proxmox widget (docs/PERSONAL.md). Sizes are bytes, uptimes
+// seconds, and cpu the share of the cores in use, 0 to 100.
+export interface ProxmoxWidgetConfig {
+  hide_stopped: boolean
+  hide_storage: boolean
+}
+
+export interface ProxmoxNode {
+  name: string
+  online: boolean
+  cpu: number
+  cores: number
+  mem: number
+  max_mem: number
+  disk: number
+  max_disk: number
+  uptime: number
+}
+
+export interface ProxmoxGuest {
+  id: number
+  name: string
+  kind: 'vm' | 'lxc'
+  node: string
+  status: string // running, stopped, paused, ...
+  cpu: number
+  cores: number
+  mem: number
+  max_mem: number
+  uptime: number
+  tags?: string[]
+  lock?: string // the operation that holds it: backup, migrate, ...
+}
+
+export interface ProxmoxStorage {
+  name: string
+  node?: string // not for shared storage
+  type?: string
+  shared?: boolean
+  active: boolean
+  used: number
+  total: number
+}
+
+export interface ProxmoxCount {
+  running: number
+  total: number
+}
+
+export interface ProxmoxPayload {
+  version: string
+  nodes: ProxmoxNode[]
+  guests: ProxmoxGuest[] // by ID
+  storages: ProxmoxStorage[]
+  vms: ProxmoxCount
+  containers: ProxmoxCount
+}
+
 // Personal fork: a button for an action of an integration
 export interface ActionWidgetConfig {
   action: string
