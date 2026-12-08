@@ -29,6 +29,7 @@ func newFakeAnthropic(t *testing.T) (*fakeAnthropic, *Conn) {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if r.Header.Get("x-api-key") != "sk-ant-admin-test" {
 				w.WriteHeader(http.StatusUnauthorized)
+				fmt.Fprint(w, `{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}`)
 				return
 			}
 			assert.Equal(t, anthropicVersion, r.Header.Get("anthropic-version"))
@@ -45,8 +46,6 @@ func newFakeAnthropic(t *testing.T) (*fakeAnthropic, *Conn) {
 		"GET /v1/organizations/usage_report/messages": func(w http.ResponseWriter, r *http.Request) {
 			query := r.URL.Query()
 			assert.Equal(t, "1d", query.Get("bucket_width"))
-			assert.Equal(t, "31", query.Get("limit"))
-			assert.Contains(t, query["group_by[]"], "model")
 			// Two pages, to check the cursor is followed
 			if query.Get("page") == "" {
 				fmt.Fprint(w, `{"data":[{"starting_at":"2026-12-06T00:00:00Z","ending_at":"2026-12-07T00:00:00Z","results":[
@@ -70,7 +69,6 @@ func newFakeAnthropic(t *testing.T) (*fakeAnthropic, *Conn) {
 			]}],"has_more":false,"next_page":null}`)
 		},
 		"GET /v1/organizations/cost_report": func(w http.ResponseWriter, r *http.Request) {
-			assert.Equal(t, []string{"description"}, r.URL.Query()["group_by[]"])
 			// Amounts are cents
 			fmt.Fprint(w, `{"data":[
 				{"starting_at":"2026-12-06T00:00:00Z","ending_at":"2026-12-07T00:00:00Z","results":[
@@ -125,10 +123,15 @@ func newFakeAnthropic(t *testing.T) (*fakeAnthropic, *Conn) {
 	return fake, newTestConn(server.URL, models.IntegrationCredentials{APIKey: "sk-ant-admin-test"})
 }
 
-func (f *fakeAnthropic) fail(route string, status int) {
+func (f *fakeAnthropic) fail(route string, status int) { f.failWith(route, status, "") }
+
+func (f *fakeAnthropic) failWith(route string, status int, body string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.routes[route] = func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(status) }
+	f.routes[route] = func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(status)
+		fmt.Fprint(w, body)
+	}
 }
 
 var anthropicTestNow = time.Date(2026, 12, 8, 10, 30, 0, 0, time.UTC)
@@ -152,11 +155,50 @@ func TestAnthropic(t *testing.T) {
 	assert.Contains(t, payload.KPIs, "yesterday")
 	assert.Contains(t, payload.KPIs, "tokens")
 
+	// A refusal says where, what Anthropic answered, and that a key of
+	// another kind is the likely cause; never the key
 	wrong := newTestConn(conn.BaseURL, models.IntegrationCredentials{APIKey: "sk-ant-api03-not-admin"})
-	assert.ErrorIs(t, impl.Test(ctx, wrong), errRejected)
+	err = impl.Test(ctx, wrong)
+	assert.ErrorIs(t, err, errRejected)
+	assert.EqualError(t, err, "the credentials were rejected: /v1/organizations/me returned status 401 (authentication_error: invalid x-api-key). "+
+		"The reports need an Admin API key, which starts with sk-ant-admin; this looks like another kind of key")
 	_, err = impl.Fetch(ctx, wrong)
 	assert.ErrorIs(t, err, errRejected)
+	assert.NotContains(t, err.Error(), "sk-ant-api03")
 	assertUnreachable(t, impl, "/v1/organizations/me")
+}
+
+// A key can be let into the organization and refused the reports: the test
+// of the connection must fail then, not only the widget afterwards
+func TestAnthropic_TestReadsTheReports(t *testing.T) {
+	impl := registered(t, "anthropic")
+	fake, conn := newFakeAnthropic(t)
+	ctx := context.Background()
+	require.NoError(t, impl.Test(ctx, conn))
+	fake.mu.Lock()
+	usage := fake.seen["/v1/organizations/usage_report/messages"]
+	cost := fake.seen["/v1/organizations/cost_report"]
+	fake.mu.Unlock()
+	// One day of each, the smallest question there is
+	require.Len(t, usage, 1)
+	require.Len(t, cost, 1)
+	assert.Contains(t, usage[0], "limit=1")
+	assert.NotContains(t, usage[0], "group_by")
+
+	fake.failWith("GET /v1/organizations/cost_report", http.StatusForbidden,
+		`{"type":"error","error":{"type":"permission_error","message":"This key cannot read cost reports."}}`)
+	err := impl.Test(ctx, conn)
+	assert.ErrorIs(t, err, errRejected)
+	// An admin key gets no hint about the kind of key
+	assert.EqualError(t, err, "the credentials were rejected: /v1/organizations/cost_report returned status 403 (permission_error: This key cannot read cost reports.)")
+
+	fake.failWith("GET /v1/organizations/usage_report/messages", http.StatusBadRequest,
+		`{"type":"error","error":{"type":"invalid_request_error","message":"starting_at is required"}}`)
+	assert.EqualError(t, impl.Test(ctx, conn), "/v1/organizations/usage_report/messages returned status 400 (invalid_request_error: starting_at is required)")
+
+	// An answer that is not Anthropic's error shape adds nothing
+	fake.failWith("GET /v1/organizations/usage_report/messages", http.StatusBadGateway, "<html>bad gateway</html>")
+	assert.EqualError(t, impl.Test(ctx, conn), "/v1/organizations/usage_report/messages returned status 502")
 }
 
 func TestClaudeUsage(t *testing.T) {
@@ -200,8 +242,12 @@ func TestClaudeUsage(t *testing.T) {
 	// The report ends at the last midnight UTC and asks a day of Claude Code at a time
 	fake.mu.Lock()
 	usageQuery := fake.seen["/v1/organizations/usage_report/messages"][0]
+	costQuery := fake.seen["/v1/organizations/cost_report"][0]
 	codeRequests := len(fake.seen["/v1/organizations/usage_report/claude_code"])
 	fake.mu.Unlock()
+	assert.Contains(t, usageQuery, "limit=31")
+	assert.Contains(t, usageQuery, "group_by%5B%5D=model&group_by%5B%5D=api_key_id")
+	assert.Contains(t, costQuery, "group_by%5B%5D=description")
 	assert.Contains(t, usageQuery, "starting_at=2026-12-01T00%3A00%3A00Z")
 	assert.Contains(t, usageQuery, "ending_at=2026-12-08T00%3A00%3A00Z")
 	assert.Equal(t, 7, codeRequests)
