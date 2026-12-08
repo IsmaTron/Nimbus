@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom'
 import ClaudeUsageWidget, {
+  claudeLimitValue,
   claudeModelName,
   claudeTokenTotal,
 } from '@/components/widgets/renderers/ClaudeUsageWidget'
@@ -174,6 +175,57 @@ describe('ClaudeUsageWidget', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Web searches: 4')).toBeInTheDocument()
     expect(screen.getByText(/Pro and Max plans are not part of it/)).toBeInTheDocument()
+  })
+
+  it('shows the limits of the models in use first, and all on request', () => {
+    const family = (name: string, models: string[], input: Record<string, number>) => ({
+      name,
+      kind: 'model_group',
+      models,
+      limits: { requests_per_minute: 13000, output_tokens_per_minute: 800000, ...input },
+    })
+    show(
+      report({
+        limits: [
+          // The newer models count input tokens "cache aware"
+          family('Claude Opus 5.5', ['claude-opus-5-5', 'claude-opus-5-5-20260101'], {
+            input_tokens_per_minute_cache_aware: 10000000,
+          }),
+          family('Claude Haiku 4.x', ['claude-haiku-4-5'], { input_tokens_per_minute: 4000000 }),
+          family('Claude Fable 5', ['claude-fable-5'], {}),
+          { name: 'batch', kind: 'batch', limits: { requests_per_minute: 4000 } },
+        ],
+      })
+    )
+
+    // Only Opus 5.5 was used (the report's models); Sonnet has no group here
+    const table = screen.getByRole('table')
+    expect(within(table).getAllByRole('row')).toHaveLength(2)
+    expect(within(table).getByText('Claude Opus 5.5').closest('tr')).toHaveTextContent(
+      'Claude Opus 5.513K10M800K'
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 4 groups' }))
+    expect(within(table).getAllByRole('row')).toHaveLength(5)
+    expect(within(table).getByText('Claude Haiku 4.x').closest('tr')).toHaveTextContent('13K4M800K')
+    expect(within(table).getByText('Claude Fable 5').closest('tr')).toHaveTextContent('13K–800K')
+    expect(within(table).getByText('batch').closest('tr')).toHaveTextContent('4K––')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Only the models in use' }))
+    expect(within(table).getAllByRole('row')).toHaveLength(2)
+  })
+
+  it('shows every limit when none is of a model in use', () => {
+    show(report())
+    // The fixture's only family names no models
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument()
+  })
+
+  it('reads the first limiter a group has', () => {
+    const limit = { name: 'x', kind: 'model_group', limits: { b: 2, c: 3 } }
+    expect(claudeLimitValue(limit, ['a', 'b', 'c'])).toBe(2)
+    expect(claudeLimitValue(limit, ['a'])).toBeUndefined()
   })
 
   it('leaves out what is hidden and names what failed', () => {

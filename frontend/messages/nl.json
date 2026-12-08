@@ -1601,6 +1601,8 @@
       "limitRequests": "Verzoeken",
       "limitInput": "Invoertokens",
       "limitOutput": "Uitvoertokens",
+      "limitsAll": "Alle {count} groepen tonen",
+      "limitsMine": "Alleen de gebruikte modellen",
       "code": "Claude Code, laatste {days} dagen",
       "codeShort": "Claude Code",
       "sessions": "Sessies",
