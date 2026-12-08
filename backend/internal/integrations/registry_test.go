@@ -90,6 +90,10 @@ func TestRegister_PanicsOnProgrammerErrors(t *testing.T) {
 			KPIs: []KPI{{Key: "extra", Label: "Extra", Option: "node"}}}},
 		"KPI without unknown option": stubKind{kind: "badopt", meta: Meta{Name: "Bad", AuthTypes: valid.AuthTypes,
 			KPIs: []KPI{{Key: "extra", Label: "Extra", Without: "node"}}}},
+		"default refresh under the minimum": stubKind{kind: "badpace", meta: Meta{Name: "Bad", AuthTypes: valid.AuthTypes,
+			DefaultRefreshSeconds: 60, MinRefreshSeconds: 3600}},
+		"negative refresh": stubKind{kind: "badpace", meta: Meta{Name: "Bad", AuthTypes: valid.AuthTypes,
+			MinRefreshSeconds: -1}},
 	}
 	for name, i := range cases {
 		assert.Panics(t, func() { Register(i) }, name)

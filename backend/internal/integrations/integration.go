@@ -60,6 +60,11 @@ type Meta struct {
 	// Actions are what the kind can do on request (personal fork). Filled
 	// in by the registry for kinds that implement Actor.
 	Actions []Action `json:"actions,omitempty"`
+	// DefaultRefreshSeconds and MinRefreshSeconds replace the usual interval
+	// of a new integration and the shortest one allowed (personal fork), for
+	// apps whose data changes once a day or that count every request
+	DefaultRefreshSeconds int `json:"default_refresh_seconds,omitempty"`
+	MinRefreshSeconds     int `json:"min_refresh_seconds,omitempty"`
 }
 
 // KPI describes one value a kind can show on a service tile.

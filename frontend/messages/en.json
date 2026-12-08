@@ -1378,6 +1378,10 @@
       "action": {
         "name": "Action button",
         "description": "Runs an action of an integration: a webhook, a VM switch, a sync"
+      },
+      "claude_usage": {
+        "name": "Claude usage",
+        "description": "Spend, tokens, models and keys of the Claude API, read once a day"
       }
     },
     "card": {
@@ -1569,6 +1573,56 @@
         "pick": "Pick an action",
         "actionHint": "It must be one of the integration chosen for this widget.",
         "label": "Text on the button (optional)"
+      }
+    },
+    "claudeUsage": {
+      "period": "{days} days up to {date}",
+      "spend": "Spend",
+      "lastDay": "Last day",
+      "average": "Daily average",
+      "tokens": "Tokens",
+      "tokensSplit": "{input} in · {output} out",
+      "chartCost": "Spend per day over the last {days} days",
+      "chartTokens": "Tokens per day over the last {days} days",
+      "bar": "{date}: {cost}, {tokens} tokens",
+      "noUsage": "No API usage in these {days} days.",
+      "models": "By model",
+      "tokenKinds": "Tokens by kind",
+      "input": "Input",
+      "output": "Output",
+      "cacheRead": "Cache reads",
+      "cacheWrite": "Cache writes",
+      "keys": "API keys",
+      "console": "Console (no key)",
+      "deletedKeys": "Deleted keys",
+      "inactive": "inactive",
+      "limits": "Rate limits per minute",
+      "limitGroup": "Group",
+      "limitRequests": "Requests",
+      "limitInput": "Input tokens",
+      "limitOutput": "Output tokens",
+      "code": "Claude Code, last {days} days",
+      "codeShort": "Claude Code",
+      "sessions": "Sessions",
+      "linesAdded": "Lines added",
+      "linesRemoved": "Lines removed",
+      "commits": "Commits",
+      "pullRequests": "Pull requests",
+      "codeCost": "Estimated cost",
+      "otherCost": "{cost} of the spend is tools: web search and code execution.",
+      "webSearches": "Web searches: {count}",
+      "failed": "Could not read: {sections}",
+      "scope": "API usage of this organization only. Pro and Max plans are not part of it.",
+      "form": {
+        "days": "Period",
+        "daysOption": "The last {count} days",
+        "showKeys": "API keys",
+        "showKeysHint": "The tokens spent with each key. Never the key itself.",
+        "showLimits": "Rate limits",
+        "showLimitsHint": "Requests and tokens per minute of each model family.",
+        "showCode": "Claude Code",
+        "showCodeHint": "Sessions, lines and commits of the last 7 days, when Claude Code runs with an API key.",
+        "hint": "Needs a Claude (Anthropic) integration with an Admin API key. It refreshes once a day, because Anthropic closes cost per day."
       }
     }
   },

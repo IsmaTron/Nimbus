@@ -1378,6 +1378,10 @@
       "action": {
         "name": "Aktionsschaltfläche",
         "description": "Führt eine Aktion einer Integration aus: Webhook, VM-Wechsel, Synchronisierung"
+      },
+      "claude_usage": {
+        "name": "Claude-Nutzung",
+        "description": "Ausgaben, Tokens, Modelle und Schlüssel der Claude-API, einmal täglich gelesen"
       }
     },
     "card": {
@@ -1569,6 +1573,56 @@
         "pick": "Aktion wählen",
         "actionHint": "Sie muss zur gewählten Integration dieses Widgets gehören.",
         "label": "Text der Schaltfläche (optional)"
+      }
+    },
+    "claudeUsage": {
+      "period": "{days} Tage bis {date}",
+      "spend": "Ausgaben",
+      "lastDay": "Letzter Tag",
+      "average": "Tagesdurchschnitt",
+      "tokens": "Tokens",
+      "tokensSplit": "{input} Eingabe · {output} Ausgabe",
+      "chartCost": "Ausgaben pro Tag in den letzten {days} Tagen",
+      "chartTokens": "Tokens pro Tag in den letzten {days} Tagen",
+      "bar": "{date}: {cost}, {tokens} Tokens",
+      "noUsage": "Keine API-Nutzung in diesen {days} Tagen.",
+      "models": "Nach Modell",
+      "tokenKinds": "Tokens nach Art",
+      "input": "Eingabe",
+      "output": "Ausgabe",
+      "cacheRead": "Cache-Lesezugriffe",
+      "cacheWrite": "Cache-Schreibzugriffe",
+      "keys": "API-Schlüssel",
+      "console": "Konsole (ohne Schlüssel)",
+      "deletedKeys": "Gelöschte Schlüssel",
+      "inactive": "inaktiv",
+      "limits": "Limits pro Minute",
+      "limitGroup": "Gruppe",
+      "limitRequests": "Anfragen",
+      "limitInput": "Eingabe-Tokens",
+      "limitOutput": "Ausgabe-Tokens",
+      "code": "Claude Code, letzte {days} Tage",
+      "codeShort": "Claude Code",
+      "sessions": "Sitzungen",
+      "linesAdded": "Hinzugefügte Zeilen",
+      "linesRemoved": "Entfernte Zeilen",
+      "commits": "Commits",
+      "pullRequests": "Pull Requests",
+      "codeCost": "Geschätzte Kosten",
+      "otherCost": "{cost} der Ausgaben sind Werkzeuge: Websuche und Codeausführung.",
+      "webSearches": "Websuchen: {count}",
+      "failed": "Konnte nicht gelesen werden: {sections}",
+      "scope": "Nur die API-Nutzung dieser Organisation. Pro- und Max-Abos gehören nicht dazu.",
+      "form": {
+        "days": "Zeitraum",
+        "daysOption": "Die letzten {count} Tage",
+        "showKeys": "API-Schlüssel",
+        "showKeysHint": "Die mit jedem Schlüssel verbrauchten Tokens. Nie der Schlüssel selbst.",
+        "showLimits": "Limits",
+        "showLimitsHint": "Anfragen und Tokens pro Minute je Modellfamilie.",
+        "showCode": "Claude Code",
+        "showCodeHint": "Sitzungen, Zeilen und Commits der letzten 7 Tage, wenn Claude Code mit einem API-Schlüssel läuft.",
+        "hint": "Braucht eine Integration Claude (Anthropic) mit einem Admin-API-Schlüssel. Aktualisiert einmal täglich, weil Anthropic die Kosten pro Tag abschließt."
       }
     }
   },

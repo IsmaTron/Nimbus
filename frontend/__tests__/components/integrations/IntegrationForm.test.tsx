@@ -250,6 +250,32 @@ describe('IntegrationForm', () => {
     expect(vi.mocked(api.updateIntegration).mock.calls[0][1].options).toEqual({ pool: 'lab' })
   })
 
+  it("starts with a kind's own pace and keeps one the user typed", () => {
+    const daily = {
+      kind: 'anthropic',
+      name: 'Claude (Anthropic)',
+      auth_types: ['api_key' as const],
+      default_refresh_seconds: 86400,
+      min_refresh_seconds: 3600,
+    }
+    render(<IntegrationForm kinds={[...kinds, daily]} onClose={() => {}} onSaved={() => {}} />)
+    const refresh = screen.getByLabelText('Refresh every (seconds)')
+    expect(refresh).toHaveValue(60)
+    expect(refresh).toHaveAttribute('min', '10')
+
+    fireEvent.change(screen.getByLabelText('App'), { target: { value: 'anthropic' } })
+    expect(refresh).toHaveValue(86400)
+    expect(refresh).toHaveAttribute('min', '3600')
+
+    // Back to a kind without a pace: the usual minute
+    fireEvent.change(screen.getByLabelText('App'), { target: { value: 'sonarr' } })
+    expect(refresh).toHaveValue(60)
+
+    fireEvent.change(refresh, { target: { value: '7200' } })
+    fireEvent.change(screen.getByLabelText('App'), { target: { value: 'anthropic' } })
+    expect(refresh).toHaveValue(7200)
+  })
+
   it('warns when the TLS check is turned off', () => {
     render(<IntegrationForm kinds={kinds} onClose={() => {}} onSaved={() => {}} />)
     expect(screen.queryByText(/self-signed certificate on a network/)).not.toBeInTheDocument()

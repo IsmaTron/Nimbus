@@ -51,6 +51,10 @@ func Register(i Integration) {
 			}
 		}
 	}
+	if meta.MinRefreshSeconds < 0 || meta.DefaultRefreshSeconds < 0 ||
+		(meta.DefaultRefreshSeconds > 0 && meta.DefaultRefreshSeconds < meta.MinRefreshSeconds) {
+		panic(fmt.Sprintf("integrations: kind %q has a default refresh under its minimum", kind))
+	}
 	registry[kind] = i
 }
 
