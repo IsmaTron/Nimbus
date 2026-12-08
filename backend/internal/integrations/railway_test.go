@@ -254,6 +254,14 @@ func TestRailway_WholeWorkspace(t *testing.T) {
 	assert.Equal(t, 3, report.Services)
 }
 
+// Railway answers 0 for a limit nobody set; that is no limit, not a limit of nothing
+func TestRailwayLimit(t *testing.T) {
+	zero, ten := 0.0, 10.0
+	assert.Nil(t, railwayLimit(nil))
+	assert.Nil(t, railwayLimit(&zero))
+	assert.Equal(t, &ten, railwayLimit(&ten))
+}
+
 func TestRailwayCost(t *testing.T) {
 	var cost RailwayCost
 	// A vCPU and a GB of memory for a month, at Railway's list prices

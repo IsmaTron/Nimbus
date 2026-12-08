@@ -275,6 +275,7 @@ export interface WidgetCreateRequest {
   integration_id?: string
   config?: Record<string, unknown>
   card_size?: CardSize
+  refresh_seconds?: number // the type's default when omitted
 }
 
 // Omitted fields keep their value; '' clears group_id

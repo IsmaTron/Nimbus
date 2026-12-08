@@ -1981,6 +1981,14 @@
         "gridOrganizeTitle": "Alles auf einmal.",
         "gridOrganize": "„Dashboard“ → „Tabs und Abschnitte ordnen…“ verschiebt Abschnitte und Karten zwischen Tabs."
       }
+    },
+    "widgetRefresh": {
+      "label": "Aktualisieren alle",
+      "hint": "Wie oft der Server die Daten dieses Widgets neu liest.",
+      "seconds": "{count, plural, one {# Sekunde} other {# Sekunden}}",
+      "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
+      "hours": "{count, plural, one {# Stunde} other {# Stunden}}",
+      "day": "Einmal täglich"
     }
   }
 }
