@@ -273,7 +273,7 @@ describe('TraktWidget', () => {
       })
     )
 
-    expect(section('Coming up')).toHaveTextContent('Nothing scheduled for the shows watched last.')
+    expect(section('Coming up')).toHaveTextContent('Nothing scheduled for the shows watched.')
     expect(section('Watched last')).toHaveTextContent('Nothing watched yet.')
     expect(section('Watchlist')).toHaveTextContent('The watchlist is empty.')
     expect(section('Trending on Trakt')).toHaveTextContent(

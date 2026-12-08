@@ -16,7 +16,7 @@ import (
 // watchlist, their totals and what is trending.
 
 const (
-	// A read is up to thirty requests, and nobody's history changes by the
+	// The first read is a request a show, and nobody's history changes by the
 	// minute
 	traktMinRefreshSeconds     = 900
 	traktDefaultRefreshSeconds = 3600

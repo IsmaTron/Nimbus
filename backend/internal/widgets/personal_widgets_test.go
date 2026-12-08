@@ -287,7 +287,7 @@ func TestTraktValidate(t *testing.T) {
 	w, _ := Get("trakt")
 	meta := w.Meta()
 	assert.Equal(t, []string{"trakt"}, meta.IntegrationKinds)
-	// Up to thirty requests a read
+	// The first read is a request a show
 	assert.Equal(t, 3600, meta.DefaultRefreshSeconds)
 	assert.Equal(t, 900, meta.MinRefreshSeconds)
 }
