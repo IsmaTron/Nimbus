@@ -99,6 +99,11 @@ func Register(deps Deps) (stop func()) {
 	actionHandler := handlers.NewIntegrationActionHandler(deps.IntegrationService)
 	deps.V1.Post("/integrations/:id<guid>/actions/:action", deps.SessionAuth, deps.SessionOnly, deps.LockDashboard, actionHandler.Run)
 
+	// The posters of the Trakt widget, kept in the uploads volume. Not
+	// under /uploads: the routes added there after main's group would all
+	// need a session.
+	deps.V1.Get("/trakt/posters/:filename", handlers.ServeTraktPoster)
+
 	// A read-only session for browsers on the home network. Not under
 	// /auth: the routes added there after main's protected group would all
 	// need a session.

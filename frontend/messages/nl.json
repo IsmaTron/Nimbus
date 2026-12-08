@@ -1740,6 +1740,7 @@
       "noTrending": "Niets te tonen.",
       "more": "en nog {count}",
       "watchers": "{count, plural, one {# persoon kijkt} other {# personen kijken}} nu",
+      "watching": "{count} kijkers",
       "movie": "Film",
       "show": "Serie",
       "listedOn": "Toegevoegd op {date}",
@@ -1764,7 +1765,9 @@
         "showStatsHint": "Bekeken afleveringen, films en series. De uren alleen met een Trakt VIP-account.",
         "showTrending": "Trends",
         "showTrendingHint": "Waar nu de meeste mensen op Trakt naar kijken.",
-        "hint": "Vereist een Trakt-integratie met de Client ID van een API-app, en een openbaar profiel. Leest alleen. Geen posters: Trakt staat niet toe dat een andere site ze laadt."
+        "showPosters": "Posters",
+        "showPostersHint": "Elke titel met zijn poster, als een galerij. Nimbus downloadt een poster één keer en bewaart een eigen kopie. Uitgeschakeld bestaat de widget uit tekstlijsten.",
+        "hint": "Vereist een Trakt-integratie met de Client ID van een API-app, en een openbaar profiel. Leest alleen."
       }
     }
   },

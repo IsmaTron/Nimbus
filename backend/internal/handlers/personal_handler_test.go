@@ -2,13 +2,17 @@ package handlers
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/nimbus/backend/internal/integrations"
 	"github.com/nimbus/backend/internal/middleware"
 	"github.com/nimbus/backend/internal/models"
 	"github.com/nimbus/backend/internal/repository"
@@ -210,4 +214,44 @@ func TestLANGuest_NeverAnAdminAndOffByDefault(t *testing.T) {
 	require.NoError(t, err)
 	resp.Body.Close()
 	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+}
+
+func TestServeTraktPoster(t *testing.T) {
+	dir := t.TempDir()
+	previous := integrations.TraktPosterDir
+	integrations.TraktPosterDir = filepath.Join(dir, "posters")
+	t.Cleanup(func() { integrations.TraktPosterDir = previous })
+	require.NoError(t, os.MkdirAll(integrations.TraktPosterDir, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(integrations.TraktPosterDir, "show-12.webp"), []byte("a poster"), 0o644))
+	// Next to the posters, things that are not posters
+	require.NoError(t, os.WriteFile(filepath.Join(integrations.TraktPosterDir, ".poster-123"), []byte("half a file"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "secret.webp"), []byte("not a poster"), 0o644))
+
+	app := fiber.New()
+	app.Get("/trakt/posters/:filename", ServeTraktPoster)
+	get := func(path string) *http.Response {
+		resp, err := app.Test(httptest.NewRequest(http.MethodGet, path, nil))
+		require.NoError(t, err)
+		return resp
+	}
+
+	resp := get("/trakt/posters/show-12.webp")
+	require.Equal(t, fiber.StatusOK, resp.StatusCode)
+	assert.Equal(t, "image/webp", resp.Header.Get("Content-Type"))
+	assert.Equal(t, "nosniff", resp.Header.Get("X-Content-Type-Options"))
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	assert.Equal(t, "a poster", string(body))
+
+	// Only the names the widget writes are served
+	for _, path := range []string{
+		"/trakt/posters/show-13.webp",
+		"/trakt/posters/.poster-123",
+		"/trakt/posters/secret.webp",
+		"/trakt/posters/..%2Fsecret.webp",
+		"/trakt/posters/show-12.svg",
+		"/trakt/posters/show-12.webp%00.png",
+	} {
+		assert.Equal(t, fiber.StatusNotFound, get(path).StatusCode, path)
+	}
 }

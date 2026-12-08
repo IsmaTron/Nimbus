@@ -1740,6 +1740,7 @@
       "noTrending": "Nada que mostrar.",
       "more": "y {count} más",
       "watchers": "{count, plural, one {# persona viéndolo} other {# personas viéndolo}} ahora",
+      "watching": "{count} viendo",
       "movie": "Película",
       "show": "Serie",
       "listedOn": "Añadido el {date}",
@@ -1764,7 +1765,9 @@
         "showStatsHint": "Episodios, películas y series vistos. Las horas, solo con una cuenta VIP de Trakt.",
         "showTrending": "Tendencias",
         "showTrendingHint": "Lo que más gente está viendo ahora mismo en Trakt.",
-        "hint": "Necesita una integración Trakt con el Client ID de una app de API, y un perfil público. Solo lee. Sin carátulas: Trakt no permite que otra web las cargue."
+        "showPosters": "Carátulas",
+        "showPostersHint": "Cada título con su carátula, como una galería. Nimbus descarga cada carátula una vez y guarda su propia copia. Apagado, el widget son listas de texto.",
+        "hint": "Necesita una integración Trakt con el Client ID de una app de API, y un perfil público. Solo lee."
       }
     }
   },

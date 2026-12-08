@@ -162,6 +162,11 @@ type TraktEpisode struct {
 	Title  string `json:"title,omitempty"`
 	// AirsAt is in UTC, as Trakt gives every date
 	AirsAt string `json:"airs_at"`
+	// Poster is the file of the poster, when posters were asked for and
+	// there is one: see TraktPosterDir
+	Poster string `json:"poster,omitempty"`
+	// id is the Trakt ID of the movie or the show, to find its poster
+	id int
 }
 
 // TraktPlay is something the user watched. For an episode, Title, Year and
@@ -175,6 +180,11 @@ type TraktPlay struct {
 	Number    int    `json:"number"`
 	Episode   string `json:"episode,omitempty"`
 	WatchedAt string `json:"watched_at"`
+	// Poster is the file of the poster, when posters were asked for and
+	// there is one: see TraktPosterDir
+	Poster string `json:"poster,omitempty"`
+	// id is the Trakt ID of the movie or the show, to find its poster
+	id int
 }
 
 // TraktListed is a movie or a show of the watchlist
@@ -184,6 +194,11 @@ type TraktListed struct {
 	Year     int    `json:"year,omitempty"`
 	Slug     string `json:"slug"`
 	ListedAt string `json:"listed_at"`
+	// Poster is the file of the poster, when posters were asked for and
+	// there is one: see TraktPosterDir
+	Poster string `json:"poster,omitempty"`
+	// id is the Trakt ID of the movie or the show, to find its poster
+	id int
 }
 
 // TraktTrend is a title with the people watching it right now
@@ -192,6 +207,11 @@ type TraktTrend struct {
 	Year     int    `json:"year,omitempty"`
 	Slug     string `json:"slug"`
 	Watchers int    `json:"watchers"`
+	// Poster is the file of the poster, when posters were asked for and
+	// there is one: see TraktPosterDir
+	Poster string `json:"poster,omitempty"`
+	// id is the Trakt ID of the movie or the show, to find its poster
+	id int
 }
 
 // TraktTrending is what the whole of Trakt watched most in the last day
@@ -232,6 +252,8 @@ type TraktReport struct {
 // TraktQuery says which parts of the report to read
 type TraktQuery struct {
 	Upcoming, History, Watchlist, Stats, Trending bool
+	// Posters adds the poster of every title, kept on this server
+	Posters bool
 	// Limit is the rows of each list, 3 to 15; 0 means 6
 	Limit int
 	// Now is the moment the report is made; the zero value means now
@@ -418,6 +440,9 @@ func TraktOverview(ctx context.Context, conn *Conn, query TraktQuery) (*TraktRep
 	if asked > 0 && len(report.Failed) == asked {
 		return nil, first
 	}
+	if query.Posters {
+		reader.posters(report, now)
+	}
 	return report, nil
 }
 
@@ -558,6 +583,7 @@ func (t *traktReader) upcoming(watched []traktWatched, limit int, now time.Time)
 		coming = append(coming, dated{at, TraktEpisode{
 			Show:   clip(show.Title, 120),
 			Slug:   show.IDs.Slug,
+			id:     show.IDs.Trakt,
 			Season: episode.Season,
 			Number: episode.Number,
 			Title:  clip(episode.Title, 120),
@@ -652,11 +678,13 @@ func (t *traktReader) history(limit int) ([]TraktPlay, error) {
 		case item.Type == "movie" && item.Movie != nil:
 			plays = append(plays, TraktPlay{
 				Kind: "movie", Title: clip(item.Movie.Title, 120), Year: item.Movie.Year, Slug: item.Movie.IDs.Slug,
+				id:        item.Movie.IDs.Trakt,
 				WatchedAt: item.WatchedAt,
 			})
 		case item.Type == "episode" && item.Show != nil && item.Episode != nil:
 			plays = append(plays, TraktPlay{
 				Kind: "episode", Title: clip(item.Show.Title, 120), Year: item.Show.Year, Slug: item.Show.IDs.Slug,
+				id:     item.Show.IDs.Trakt,
 				Season: item.Episode.Season, Number: item.Episode.Number, Episode: clip(item.Episode.Title, 120),
 				WatchedAt: item.WatchedAt,
 			})
@@ -705,12 +733,12 @@ func (t *traktReader) watchlist(limit int) ([]TraktListed, int, error) {
 	listed := make([]TraktListed, 0, len(movies)+len(shows))
 	for _, entry := range movies {
 		if entry.Movie != nil {
-			listed = append(listed, TraktListed{Kind: "movie", Title: clip(entry.Movie.Title, 120), Year: entry.Movie.Year, Slug: entry.Movie.IDs.Slug, ListedAt: entry.ListedAt})
+			listed = append(listed, TraktListed{Kind: "movie", Title: clip(entry.Movie.Title, 120), Year: entry.Movie.Year, Slug: entry.Movie.IDs.Slug, ListedAt: entry.ListedAt, id: entry.Movie.IDs.Trakt})
 		}
 	}
 	for _, entry := range shows {
 		if entry.Show != nil {
-			listed = append(listed, TraktListed{Kind: "show", Title: clip(entry.Show.Title, 120), Year: entry.Show.Year, Slug: entry.Show.IDs.Slug, ListedAt: entry.ListedAt})
+			listed = append(listed, TraktListed{Kind: "show", Title: clip(entry.Show.Title, 120), Year: entry.Show.Year, Slug: entry.Show.IDs.Slug, ListedAt: entry.ListedAt, id: entry.Show.IDs.Trakt})
 		}
 	}
 	// Whatever order Trakt answered in, the newest come first
@@ -747,12 +775,12 @@ func (t *traktReader) trending(limit int) (*TraktTrending, error) {
 	trending := &TraktTrending{Shows: make([]TraktTrend, 0, len(shows)), Movies: make([]TraktTrend, 0, len(movies))}
 	for _, entry := range shows {
 		if entry.Show != nil && len(trending.Shows) < limit {
-			trending.Shows = append(trending.Shows, TraktTrend{Title: clip(entry.Show.Title, 120), Year: entry.Show.Year, Slug: entry.Show.IDs.Slug, Watchers: entry.Watchers})
+			trending.Shows = append(trending.Shows, TraktTrend{Title: clip(entry.Show.Title, 120), Year: entry.Show.Year, Slug: entry.Show.IDs.Slug, Watchers: entry.Watchers, id: entry.Show.IDs.Trakt})
 		}
 	}
 	for _, entry := range movies {
 		if entry.Movie != nil && len(trending.Movies) < limit {
-			trending.Movies = append(trending.Movies, TraktTrend{Title: clip(entry.Movie.Title, 120), Year: entry.Movie.Year, Slug: entry.Movie.IDs.Slug, Watchers: entry.Watchers})
+			trending.Movies = append(trending.Movies, TraktTrend{Title: clip(entry.Movie.Title, 120), Year: entry.Movie.Year, Slug: entry.Movie.IDs.Slug, Watchers: entry.Watchers, id: entry.Movie.IDs.Trakt})
 		}
 	}
 	return trending, nil

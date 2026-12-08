@@ -18,7 +18,10 @@ const config: TraktWidgetConfig = {
   hide_watchlist: false,
   hide_stats: false,
   hide_trending: false,
+  hide_posters: false,
 }
+// The lists of text
+const lists: TraktWidgetConfig = { ...config, hide_posters: true }
 
 const report = (overrides: Partial<TraktPayload> = {}): TraktPayload => ({
   user: 'isma',
@@ -87,11 +90,11 @@ const report = (overrides: Partial<TraktPayload> = {}): TraktPayload => ({
   ...overrides,
 })
 
-const show = (payload: TraktPayload | null, openInNewTab = false) =>
+const show = (payload: TraktPayload | null, openInNewTab = false, shown = lists) =>
   render(
     <TraktWidget
       widget={makeWidget({ type: 'trakt' })}
-      config={config}
+      config={shown}
       cardSize="2x2"
       openInNewTab={openInNewTab}
       snapshot={
@@ -283,6 +286,81 @@ describe('TraktWidget', () => {
     expect(screen.queryByText(/Could not read/)).not.toBeInTheDocument()
   })
 
+  it('shows every title as its poster when posters are on', () => {
+    const base = report()
+    show(
+      report({
+        upcoming: [{ ...base.upcoming![1], poster: 'show-1.webp' }],
+        history: [
+          { ...base.history![0], poster: 'show-1.webp' },
+          { ...base.history![1], poster: 'movie-7.jpg' },
+        ],
+        trending: {
+          shows: [{ ...base.trending!.shows[0], poster: 'show-91.webp' }],
+          movies: base.trending!.movies,
+        },
+      }),
+      false,
+      config
+    )
+
+    // The poster comes from Nimbus, never from Trakt
+    const coming = row('Severance', section('Coming up'))
+    const poster = coming.querySelector('img')!
+    expect(poster.getAttribute('src')).toMatch(/\/trakt\/posters\/show-1\.webp$/)
+    expect(poster.getAttribute('src')).not.toContain('trakt.tv')
+    expect(within(coming).getByRole('link')).toHaveAttribute(
+      'href',
+      'https://trakt.tv/shows/severance/seasons/3/episodes/1'
+    )
+    // The episode over the poster, the date under it
+    expect(coming).toHaveTextContent(/^3x01Severance.*Dec 10 · \d\d:00 [AP]M$/)
+    expect(within(coming).getByRole('link')).toHaveAttribute(
+      'title',
+      'Severance · 3x01 · Hello, Ms. Cobel'
+    )
+
+    const watched = section('Watched last')
+    expect(row('Dune', watched).querySelector('img')!.getAttribute('src')).toMatch(
+      /\/trakt\/posters\/movie-7\.jpg$/
+    )
+    expect(row('Dune', watched)).toHaveTextContent(/^DuneDec 6$/)
+    expect(row('Severance', watched)).toHaveTextContent(/^2x10SeveranceDec 7$/)
+
+    // A title without a poster keeps its frame, with what it is
+    const waiting = section('Watchlist')
+    expect(row('Sinners', waiting).querySelector('img')).toBeNull()
+    expect(within(row('Sinners', waiting)).getByRole('img', { name: 'Movie' })).toBeInTheDocument()
+    expect(within(row('Shogun', waiting)).getByRole('img', { name: 'Show' })).toBeInTheDocument()
+    expect(within(waiting).getByRole('link', { name: 'and 13 more' })).toBeInTheDocument()
+
+    // What is trending keeps its rank and how many are watching
+    const trending = section('Trending on Trakt')
+    expect(row('The Bear', trending)).toHaveTextContent(/^1The Bear1\.3K watching$/)
+    expect(
+      within(row('The Bear', trending)).getByTitle('1,300 people watching now')
+    ).toBeInTheDocument()
+    expect(row('Wicked', trending).querySelector('img')).toBeNull()
+    // The totals stay
+    expect(within(stat('Episodes watched')).getByText('3,400')).toBeInTheDocument()
+  })
+
+  it('falls back to the frame when a poster does not load', () => {
+    const base = report()
+    show(report({ history: [{ ...base.history![1], poster: 'movie-7.jpg' }] }), false, config)
+
+    const dune = row('Dune', section('Watched last'))
+    fireEvent.error(dune.querySelector('img')!)
+    expect(dune.querySelector('img')).toBeNull()
+    expect(within(dune).getByRole('img', { name: 'Movie' })).toBeInTheDocument()
+  })
+
+  it('says so when a list of the gallery is empty', () => {
+    show(report({ upcoming: [], watchlist: [], watchlist_total: 0 }), false, config)
+    expect(section('Coming up')).toHaveTextContent('Nothing scheduled for the shows watched.')
+    expect(section('Watchlist')).toHaveTextContent('The watchlist is empty.')
+  })
+
   it('renders nothing before the first report', () => {
     const { container } = show(null)
     expect(container).toBeEmptyDOMElement()
@@ -304,6 +382,8 @@ describe('TraktForm', () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...config, limit: 10 })
     fireEvent.click(screen.getByRole('switch', { name: /Trending/ }))
     expect(onChange).toHaveBeenLastCalledWith({ ...config, hide_trending: true })
+    fireEvent.click(screen.getByRole('switch', { name: /Posters/ }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...config, hide_posters: true })
     expect(screen.getByText(/It only reads/)).toBeInTheDocument()
   })
 

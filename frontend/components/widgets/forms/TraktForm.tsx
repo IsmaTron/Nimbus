@@ -68,6 +68,14 @@ export default function TraktForm({
           disabled={disabled || (shown === 1 && !config[part.key])}
         />
       ))}
+      <Toggle
+        id="trakt-posters"
+        enabled={!config.hide_posters}
+        onChange={(show) => onChange({ ...config, hide_posters: !show })}
+        label={t('showPosters')}
+        description={t('showPostersHint')}
+        disabled={disabled}
+      />
       <p className="text-text-muted text-xs">{t('hint')}</p>
     </div>
   )

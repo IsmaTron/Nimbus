@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/nimbus/backend/internal/integrations"
 	"github.com/nimbus/backend/internal/models"
 	"github.com/nimbus/backend/internal/repository"
 	"github.com/nimbus/backend/internal/services"
@@ -431,4 +432,14 @@ func (h *LANGuestHandler) Login(c *fiber.Ctx) error {
 		}
 	}
 	return c.JSON(fiber.Map{"user": user.ToResponse(), "redirect": redirect})
+}
+
+// ServeTraktPoster serves a poster the Trakt widget keeps (function 32).
+// Public like the icons: a poster is no secret, and the name can only be
+// one the widget wrote.
+func ServeTraktPoster(c *fiber.Ctx) error {
+	if !integrations.TraktPosterName.MatchString(c.Params("filename")) {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "File not found"})
+	}
+	return serveUpload(c, integrations.TraktPosterDir)
 }

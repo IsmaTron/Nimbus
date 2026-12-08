@@ -277,9 +277,9 @@ func TestProxmoxFetch(t *testing.T) {
 
 func TestTraktValidate(t *testing.T) {
 	runConfigCases(t, "trakt", []configCase{
-		{"defaults", `{}`, `{"limit":6,"hide_upcoming":false,"hide_history":false,"hide_watchlist":false,"hide_stats":false,"hide_trending":false}`, ""},
+		{"defaults", `{}`, `{"limit":6,"hide_upcoming":false,"hide_history":false,"hide_watchlist":false,"hide_stats":false,"hide_trending":false,"hide_posters":false}`, ""},
 		{"full", `{"limit":15,"hide_upcoming":true,"hide_history":true,"hide_watchlist":true,"hide_stats":true,"extra":1}`,
-			`{"limit":15,"hide_upcoming":true,"hide_history":true,"hide_watchlist":true,"hide_stats":true,"hide_trending":false}`, ""},
+			`{"limit":15,"hide_upcoming":true,"hide_history":true,"hide_watchlist":true,"hide_stats":true,"hide_trending":false,"hide_posters":false}`, ""},
 		{"too few rows", `{"limit":2}`, "", "3 to 15 rows"},
 		{"too many rows", `{"limit":16}`, "", "3 to 15 rows"},
 		{"nothing left", `{"hide_upcoming":true,"hide_history":true,"hide_watchlist":true,"hide_stats":true,"hide_trending":true}`, "", "everything is hidden"},
@@ -329,8 +329,9 @@ func TestTraktFetch(t *testing.T) {
 		return w.(Fetcher).Fetch(context.Background(), &FetchRequest{Config: json.RawMessage(config), Client: http.DefaultClient, Integration: conn})
 	}
 
-	// A hidden part is not asked for: no watchlist, statistics or trends here
-	got, err := fetch(`{"limit":3,"hide_watchlist":true,"hide_stats":true,"hide_trending":true}`, conn)
+	// A hidden part is not asked for: no watchlist, statistics, trends or
+	// posters here
+	got, err := fetch(`{"limit":3,"hide_watchlist":true,"hide_stats":true,"hide_trending":true,"hide_posters":true}`, conn)
 	require.NoError(t, err)
 	report := got.(*integrations.TraktReport)
 	assert.Equal(t, "isma", report.User)
