@@ -592,6 +592,74 @@ export interface ProxmoxPayload {
   containers: ProxmoxCount
 }
 
+// Personal fork: Trakt widget (docs/PERSONAL.md). Dates are UTC; a slug is
+// the name of a title in its Trakt address.
+export interface TraktWidgetConfig {
+  limit: number // rows of each list, 3 to 15
+  hide_upcoming: boolean
+  hide_history: boolean
+  hide_watchlist: boolean
+  hide_stats: boolean
+  hide_trending: boolean
+}
+
+export interface TraktEpisode {
+  show: string
+  slug: string // the show's
+  season: number
+  number: number
+  title?: string
+  airs_at: string
+}
+
+// For an episode, title, year and slug are the show's
+export interface TraktPlay {
+  kind: 'movie' | 'episode'
+  title: string
+  year?: number
+  slug: string
+  season: number
+  number: number
+  episode?: string // the episode's own title
+  watched_at: string
+}
+
+export interface TraktListed {
+  kind: 'movie' | 'show'
+  title: string
+  year?: number
+  slug: string
+  listed_at: string
+}
+
+export interface TraktTrend {
+  title: string
+  year?: number
+  slug: string
+  watchers: number
+}
+
+export interface TraktStats {
+  movies: number // plays: a film seen twice is two
+  episodes: number
+  shows: number
+  minutes?: number // only for a Trakt VIP account
+}
+
+export interface TraktPayload {
+  user: string
+  name?: string
+  vip: boolean
+  // null when hidden or when it could not be read (see failed)
+  upcoming: TraktEpisode[] | null
+  history: TraktPlay[] | null
+  watchlist: TraktListed[] | null
+  watchlist_total: number
+  stats: TraktStats | null
+  trending: { shows: TraktTrend[]; movies: TraktTrend[] } | null
+  failed?: string[] // upcoming, history, watchlist, stats, trending
+}
+
 // Personal fork: a button for an action of an integration
 export interface ActionWidgetConfig {
   action: string

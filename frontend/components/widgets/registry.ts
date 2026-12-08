@@ -11,6 +11,7 @@ import {
   CpuChipIcon,
   CubeIcon,
   DocumentTextIcon,
+  FilmIcon,
   GlobeAltIcon,
   RocketLaunchIcon,
   ServerStackIcon,
@@ -33,6 +34,7 @@ import type {
   RssWidgetConfig,
   Snapshot,
   SystemStatsWidgetConfig,
+  TraktWidgetConfig,
   WeatherWidgetConfig,
   Widget,
   WidgetTypeMeta,
@@ -52,6 +54,7 @@ import ActionWidget from '@/components/widgets/renderers/ActionWidget'
 import ClaudeUsageWidget from '@/components/widgets/renderers/ClaudeUsageWidget'
 import RailwayWidget from '@/components/widgets/renderers/RailwayWidget'
 import ProxmoxWidget from '@/components/widgets/renderers/ProxmoxWidget'
+import TraktWidget from '@/components/widgets/renderers/TraktWidget'
 import ClockForm from '@/components/widgets/forms/ClockForm'
 import NoteForm from '@/components/widgets/forms/NoteForm'
 import BookmarksForm from '@/components/widgets/forms/BookmarksForm'
@@ -67,6 +70,7 @@ import ActionForm from '@/components/widgets/forms/ActionForm'
 import ClaudeUsageForm from '@/components/widgets/forms/ClaudeUsageForm'
 import RailwayForm from '@/components/widgets/forms/RailwayForm'
 import ProxmoxForm from '@/components/widgets/forms/ProxmoxForm'
+import TraktForm from '@/components/widgets/forms/TraktForm'
 
 export interface WidgetRendererProps<C> {
   widget: Widget
@@ -104,6 +108,7 @@ export type WidgetType =
   | 'claude_usage'
   | 'railway'
   | 'proxmox'
+  | 'trakt'
 
 // Frontend half of a widget type. Sizes, category and integration needs
 // come from the backend (GET /widgets/types).
@@ -243,6 +248,21 @@ const definitions: WidgetDefinition[] = [
     defaultConfig: { hide_stopped: false, hide_storage: false },
     Renderer: ProxmoxWidget,
     ConfigForm: ProxmoxForm,
+  }),
+  defineWidget<TraktWidgetConfig>({
+    type: 'trakt',
+    icon: FilmIcon,
+    polled: true,
+    defaultConfig: {
+      limit: 6,
+      hide_upcoming: false,
+      hide_history: false,
+      hide_watchlist: false,
+      hide_stats: false,
+      hide_trending: false,
+    },
+    Renderer: TraktWidget,
+    ConfigForm: TraktForm,
   }),
 ]
 

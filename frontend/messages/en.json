@@ -1390,6 +1390,10 @@
       "proxmox": {
         "name": "Proxmox",
         "description": "A Proxmox node or cluster: CPU, memory and disk, every virtual machine and container, and the storage"
+      },
+      "trakt": {
+        "name": "Trakt",
+        "description": "A public Trakt profile: next episodes, what was watched last, the watchlist, totals and what is trending"
       }
     },
     "card": {
@@ -1711,6 +1715,56 @@
         "showStorage": "Storage",
         "showStorageHint": "How full each storage is.",
         "hint": "Needs a Proxmox VE integration with an API token; the PVEAuditor role is enough. It only reads."
+      }
+    },
+    "trakt": {
+      "onTrakt": "{user} on Trakt",
+      "profile": "Open the profile on Trakt",
+      "episodes": "Episodes watched",
+      "movies": "Movies watched",
+      "shows": "Shows",
+      "listed": "On the watchlist",
+      "time": "Time watched",
+      "timeDays": "{days} d {hours} h",
+      "timeHours": "{hours} h",
+      "playsHint": "Plays: something seen twice counts twice",
+      "upcoming": "Coming up",
+      "history": "Watched last",
+      "watchlist": "Watchlist",
+      "trending": "Trending on Trakt",
+      "trendingShows": "Shows",
+      "trendingMovies": "Movies",
+      "noUpcoming": "Nothing scheduled for the shows watched last.",
+      "noHistory": "Nothing watched yet.",
+      "noWatchlist": "The watchlist is empty.",
+      "noTrending": "Nothing to show.",
+      "more": "and {count} more",
+      "watchers": "{count, plural, one {# person} other {# people}} watching now",
+      "movie": "Movie",
+      "show": "Show",
+      "listedOn": "Added {date}",
+      "failed": "Could not read: {parts}",
+      "parts": {
+        "upcoming": "upcoming episodes",
+        "history": "history",
+        "watchlist": "watchlist",
+        "stats": "totals",
+        "trending": "trends"
+      },
+      "form": {
+        "limit": "Length of the lists",
+        "limitOption": "{count} rows",
+        "showUpcoming": "Coming up",
+        "showUpcomingHint": "The next episode of the twenty shows watched last. One request a show.",
+        "showHistory": "Watched last",
+        "showHistoryHint": "The last episodes and movies watched.",
+        "showWatchlist": "Watchlist",
+        "showWatchlistHint": "The movies and shows added last, and how many there are.",
+        "showStats": "Totals",
+        "showStatsHint": "Episodes, movies and shows watched. The hours only with a Trakt VIP account.",
+        "showTrending": "Trending",
+        "showTrendingHint": "What the most people on Trakt are watching right now.",
+        "hint": "Needs a Trakt integration with the Client ID of an API app, and a public profile. It only reads. No posters: Trakt does not let another site load them."
       }
     }
   },

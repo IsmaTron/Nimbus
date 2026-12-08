@@ -1390,6 +1390,10 @@
       "proxmox": {
         "name": "Proxmox",
         "description": "Een Proxmox-node of -cluster: CPU, geheugen en schijf, alle virtuele machines en containers, en de opslag"
+      },
+      "trakt": {
+        "name": "Trakt",
+        "description": "Een openbaar Trakt-profiel: volgende afleveringen, laatst bekeken, de kijklijst, totalen en trends"
       }
     },
     "card": {
@@ -1711,6 +1715,56 @@
         "showStorage": "Opslag",
         "showStorageHint": "Hoe vol elke opslag is.",
         "hint": "Vereist een Proxmox VE-integratie met een API-token; de rol PVEAuditor is genoeg. Leest alleen."
+      }
+    },
+    "trakt": {
+      "onTrakt": "{user} op Trakt",
+      "profile": "Profiel op Trakt openen",
+      "episodes": "Bekeken afleveringen",
+      "movies": "Bekeken films",
+      "shows": "Series",
+      "listed": "Op de kijklijst",
+      "time": "Kijktijd",
+      "timeDays": "{days} d {hours} u",
+      "timeHours": "{hours} u",
+      "playsHint": "Weergaven: wat twee keer is bekeken telt dubbel",
+      "upcoming": "Binnenkort",
+      "history": "Laatst bekeken",
+      "watchlist": "Kijklijst",
+      "trending": "Trending op Trakt",
+      "trendingShows": "Series",
+      "trendingMovies": "Films",
+      "noUpcoming": "Niets gepland voor de laatst bekeken series.",
+      "noHistory": "Nog niets bekeken.",
+      "noWatchlist": "De kijklijst is leeg.",
+      "noTrending": "Niets te tonen.",
+      "more": "en nog {count}",
+      "watchers": "{count, plural, one {# persoon kijkt} other {# personen kijken}} nu",
+      "movie": "Film",
+      "show": "Serie",
+      "listedOn": "Toegevoegd op {date}",
+      "failed": "Kon niet worden gelezen: {parts}",
+      "parts": {
+        "upcoming": "volgende afleveringen",
+        "history": "geschiedenis",
+        "watchlist": "kijklijst",
+        "stats": "totalen",
+        "trending": "trends"
+      },
+      "form": {
+        "limit": "Lengte van de lijsten",
+        "limitOption": "{count} rijen",
+        "showUpcoming": "Binnenkort",
+        "showUpcomingHint": "De volgende aflevering van de twintig laatst bekeken series. Eén verzoek per serie.",
+        "showHistory": "Laatst bekeken",
+        "showHistoryHint": "De laatst bekeken afleveringen en films.",
+        "showWatchlist": "Kijklijst",
+        "showWatchlistHint": "De laatst toegevoegde films en series, en hoeveel het er zijn.",
+        "showStats": "Totalen",
+        "showStatsHint": "Bekeken afleveringen, films en series. De uren alleen met een Trakt VIP-account.",
+        "showTrending": "Trends",
+        "showTrendingHint": "Waar nu de meeste mensen op Trakt naar kijken.",
+        "hint": "Vereist een Trakt-integratie met de Client ID van een API-app, en een openbaar profiel. Leest alleen. Geen posters: Trakt staat niet toe dat een andere site ze laadt."
       }
     }
   },
