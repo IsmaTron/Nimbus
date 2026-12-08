@@ -601,6 +601,7 @@ export interface TraktWidgetConfig {
   hide_watchlist: boolean
   hide_stats: boolean
   hide_trending: boolean
+  hide_posters: boolean // lists of text instead of a gallery
 }
 
 export interface TraktEpisode {
@@ -610,6 +611,7 @@ export interface TraktEpisode {
   number: number
   title?: string
   airs_at: string
+  poster?: string // a file Nimbus serves, see traktPoster
 }
 
 // For an episode, title, year and slug are the show's
@@ -622,6 +624,7 @@ export interface TraktPlay {
   number: number
   episode?: string // the episode's own title
   watched_at: string
+  poster?: string // a file Nimbus serves, see traktPoster
 }
 
 export interface TraktListed {
@@ -630,6 +633,7 @@ export interface TraktListed {
   year?: number
   slug: string
   listed_at: string
+  poster?: string // a file Nimbus serves, see traktPoster
 }
 
 export interface TraktTrend {
@@ -637,6 +641,7 @@ export interface TraktTrend {
   year?: number
   slug: string
   watchers: number
+  poster?: string // a file Nimbus serves, see traktPoster
 }
 
 export interface TraktStats {

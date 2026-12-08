@@ -260,6 +260,7 @@ const definitions: WidgetDefinition[] = [
       hide_watchlist: false,
       hide_stats: false,
       hide_trending: false,
+      hide_posters: false,
     },
     Renderer: TraktWidget,
     ConfigForm: TraktForm,

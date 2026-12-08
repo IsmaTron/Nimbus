@@ -34,6 +34,8 @@ type traktConfig struct {
 	HideWatchlist bool `json:"hide_watchlist"`
 	HideStats     bool `json:"hide_stats"`
 	HideTrending  bool `json:"hide_trending"`
+	// Without posters the widget is lists of text, and Trakt is asked less
+	HidePosters bool `json:"hide_posters"`
 }
 
 type traktWidget struct{}
@@ -85,6 +87,7 @@ func (traktWidget) Fetch(ctx context.Context, req *FetchRequest) (any, error) {
 		Watchlist: !cfg.HideWatchlist,
 		Stats:     !cfg.HideStats,
 		Trending:  !cfg.HideTrending,
+		Posters:   !cfg.HidePosters,
 		Limit:     cfg.Limit,
 		Now:       traktNow(),
 	})

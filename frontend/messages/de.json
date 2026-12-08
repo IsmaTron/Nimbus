@@ -1740,6 +1740,7 @@
       "noTrending": "Nichts anzuzeigen.",
       "more": "und {count} weitere",
       "watchers": "{count, plural, one {# Person schaut} other {# Personen schauen}} gerade",
+      "watching": "{count} schauen zu",
       "movie": "Film",
       "show": "Serie",
       "listedOn": "Hinzugefügt am {date}",
@@ -1764,7 +1765,9 @@
         "showStatsHint": "Gesehene Folgen, Filme und Serien. Die Stunden nur mit einem Trakt-VIP-Konto.",
         "showTrending": "Trends",
         "showTrendingHint": "Was gerade die meisten Leute auf Trakt schauen.",
-        "hint": "Braucht eine Trakt-Integration mit der Client-ID einer API-App und ein öffentliches Profil. Liest nur. Keine Poster: Trakt erlaubt anderen Seiten nicht, sie zu laden."
+        "showPosters": "Poster",
+        "showPostersHint": "Jeder Titel mit seinem Poster, wie eine Galerie. Nimbus lädt ein Poster einmal herunter und behält eine eigene Kopie. Ausgeschaltet besteht das Widget aus Textlisten.",
+        "hint": "Braucht eine Trakt-Integration mit der Client-ID einer API-App und ein öffentliches Profil. Liest nur."
       }
     }
   },

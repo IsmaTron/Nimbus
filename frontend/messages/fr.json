@@ -1740,6 +1740,7 @@
       "noTrending": "Rien à afficher.",
       "more": "et {count} de plus",
       "watchers": "{count, plural, one {# personne regarde} other {# personnes regardent}} en ce moment",
+      "watching": "{count} spectateurs",
       "movie": "Film",
       "show": "Série",
       "listedOn": "Ajouté le {date}",
@@ -1764,7 +1765,9 @@
         "showStatsHint": "Épisodes, films et séries vus. Les heures, seulement avec un compte Trakt VIP.",
         "showTrending": "Tendances",
         "showTrendingHint": "Ce que le plus de monde regarde en ce moment sur Trakt.",
-        "hint": "Nécessite une intégration Trakt avec le Client ID d’une app d’API, et un profil public. Lecture seule. Pas d’affiches : Trakt ne permet pas à un autre site de les charger."
+        "showPosters": "Affiches",
+        "showPostersHint": "Chaque titre avec son affiche, comme une galerie. Nimbus télécharge une affiche une seule fois et en garde sa propre copie. Désactivé, le widget est fait de listes de texte.",
+        "hint": "Nécessite une intégration Trakt avec le Client ID d’une app d’API, et un profil public. Lecture seule."
       }
     }
   },

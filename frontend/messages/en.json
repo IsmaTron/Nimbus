@@ -1740,6 +1740,7 @@
       "noTrending": "Nothing to show.",
       "more": "and {count} more",
       "watchers": "{count, plural, one {# person} other {# people}} watching now",
+      "watching": "{count} watching",
       "movie": "Movie",
       "show": "Show",
       "listedOn": "Added {date}",
@@ -1764,7 +1765,9 @@
         "showStatsHint": "Episodes, movies and shows watched. The hours only with a Trakt VIP account.",
         "showTrending": "Trending",
         "showTrendingHint": "What the most people on Trakt are watching right now.",
-        "hint": "Needs a Trakt integration with the Client ID of an API app, and a public profile. It only reads. No posters: Trakt does not let another site load them."
+        "showPosters": "Posters",
+        "showPostersHint": "Each title as its poster, like a gallery. Nimbus downloads a poster once and keeps its own copy. Turned off, the widget is lists of text.",
+        "hint": "Needs a Trakt integration with the Client ID of an API app, and a public profile. It only reads."
       }
     }
   },
