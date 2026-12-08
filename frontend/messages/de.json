@@ -1601,6 +1601,8 @@
       "limitRequests": "Anfragen",
       "limitInput": "Eingabe-Tokens",
       "limitOutput": "Ausgabe-Tokens",
+      "limitsAll": "Alle {count} Gruppen anzeigen",
+      "limitsMine": "Nur die genutzten Modelle",
       "code": "Claude Code, letzte {days} Tage",
       "codeShort": "Claude Code",
       "sessions": "Sitzungen",

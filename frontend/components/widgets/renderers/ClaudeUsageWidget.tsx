@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import type {
   ClaudeLimit,
@@ -31,15 +31,21 @@ const BAR_STEP = 10
 const BAR_WIDTH = 7
 const CHART_HEIGHT = 48
 
-// The limiters every model family has, in the order of the table
+// The columns of the limits table and the limiters each one reads, the first
+// that the group has. Anthropic counts input tokens "cache aware" (cache
+// reads are left out) on the newer models and plainly on the older ones.
 const LIMITERS = [
-  'requests_per_minute',
-  'input_tokens_per_minute',
-  'output_tokens_per_minute',
+  ['requests_per_minute'],
+  ['input_tokens_per_minute', 'input_tokens_per_minute_cache_aware'],
+  ['output_tokens_per_minute'],
 ] as const
 
+export function claudeLimitValue(limit: ClaudeLimit, names: readonly string[]): number | undefined {
+  return names.map((name) => limit.limits[name]).find((value) => value !== undefined)
+}
+
 function hasLimiters(limit: ClaudeLimit): boolean {
-  return LIMITERS.some((limiter) => limit.limits[limiter] !== undefined)
+  return LIMITERS.some((names) => claudeLimitValue(limit, names) !== undefined)
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -71,6 +77,9 @@ export default function ClaudeUsageWidget({
 }: WidgetRendererProps<ClaudeUsageWidgetConfig>) {
   const t = useTranslations('widgets.claudeUsage')
   const locale = useLocale()
+  // An organization has a dozen rate-limit groups; the ones of the models it
+  // used are the ones that matter, the rest are a click away
+  const [allLimits, setAllLimits] = useState(false)
   const usage = snapshot?.payload as ClaudeUsagePayload | null | undefined
   if (!usage) return null // WidgetCard shows loading and errors
 
@@ -112,7 +121,12 @@ export default function ClaudeUsageWidget({
     ...usage.models.map((model) => (byCost ? model.cost : claudeTokenTotal(model))),
     0
   )
-  const limits = (usage.limits ?? []).filter(hasLimiters)
+  const everyLimit = (usage.limits ?? []).filter(hasLimiters)
+  const used = new Set(usage.models.map((model) => model.model))
+  const usedLimits = everyLimit.filter((limit) => limit.models?.some((model) => used.has(model)))
+  // Without a match (no use yet, or names that differ) all of them show
+  const canNarrow = usedLimits.length > 0 && usedLimits.length < everyLimit.length
+  const limits = canNarrow && !allLimits ? usedLimits : everyLimit
   const failed = (usage.failed ?? []).map((section) =>
     section === 'keys' ? t('keys') : section === 'limits' ? t('limits') : t('codeShort')
   )
@@ -306,21 +320,31 @@ export default function ClaudeUsageWidget({
                         <th className="text-text-primary py-0.5 pr-2 text-left font-normal">
                           {limit.name}
                         </th>
-                        {LIMITERS.map((limiter, index) => (
-                          <td
-                            key={limiter}
-                            className={`text-text-primary py-0.5 text-right whitespace-nowrap tabular-nums ${index === LIMITERS.length - 1 ? 'pl-2' : 'px-2'}`}
-                          >
-                            {limit.limits[limiter] === undefined
-                              ? '–'
-                              : compact.format(limit.limits[limiter])}
-                          </td>
-                        ))}
+                        {LIMITERS.map((names, index) => {
+                          const value = claudeLimitValue(limit, names)
+                          return (
+                            <td
+                              key={names[0]}
+                              className={`text-text-primary py-0.5 text-right whitespace-nowrap tabular-nums ${index === LIMITERS.length - 1 ? 'pl-2' : 'px-2'}`}
+                            >
+                              {value === undefined ? '–' : compact.format(value)}
+                            </td>
+                          )
+                        })}
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+              {canNarrow && (
+                <button
+                  type="button"
+                  onClick={() => setAllLimits(!allLimits)}
+                  className="text-primary hover:text-primary-hover mt-1 text-xs"
+                >
+                  {allLimits ? t('limitsMine') : t('limitsAll', { count: everyLimit.length })}
+                </button>
+              )}
             </Section>
           )}
 

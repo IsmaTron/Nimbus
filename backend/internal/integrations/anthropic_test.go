@@ -231,7 +231,7 @@ func TestClaudeUsage(t *testing.T) {
 			{"name":"Pruebas","status":"active","tokens":0}
 		],
 		"limits":[
-			{"name":"Claude Sonnet 5.x","kind":"model_group","limits":{"requests_per_minute":4000,"input_tokens_per_minute":2000000,"output_tokens_per_minute":400000}},
+			{"name":"Claude Sonnet 5.x","kind":"model_group","models":["claude-sonnet-5-5"],"limits":{"requests_per_minute":4000,"input_tokens_per_minute":2000000,"output_tokens_per_minute":400000}},
 			{"name":"batch","kind":"batch","limits":{"requests_per_minute":50}}
 		],
 		"code":{"days":7,"sessions":3,"lines_added":125,"lines_removed":30,"commits":3,"pull_requests":1,"cost":1.2}

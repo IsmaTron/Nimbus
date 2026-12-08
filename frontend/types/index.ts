@@ -456,6 +456,7 @@ export interface ClaudeLimit {
   name: string
   kind: string // model_group, batch, ...
   limits: Record<string, number> // by limiter, e.g. requests_per_minute
+  models?: string[] // the models of a family, aliases included
 }
 
 export interface ClaudeCode {

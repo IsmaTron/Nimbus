@@ -41,6 +41,8 @@ const (
 	// Claude Code analytics come a day a request
 	anthropicCodeDays = 7
 	anthropicMaxKeys  = 12
+	// Models of one rate-limit group that are kept
+	anthropicMaxLimitModels = 60
 )
 
 func (anthropic) Meta() Meta {
@@ -175,6 +177,9 @@ type ClaudeLimit struct {
 	Name   string             `json:"name"`
 	Kind   string             `json:"kind"`
 	Limits map[string]float64 `json:"limits"`
+	// Models are the models of a family, aliases included; the widget shows
+	// the families in use first
+	Models []string `json:"models,omitempty"`
 }
 
 // ClaudeCode sums the Claude Code analytics of the last Days closed days
@@ -585,7 +590,8 @@ func anthropicLimits(ctx context.Context, conn *Conn) ([]ClaudeLimit, error) {
 			Type        string `json:"type"`
 			DisplayName string `json:"display_name"`
 		} `json:"group"`
-		GroupType string `json:"group_type"`
+		GroupType string   `json:"group_type"`
+		Models    []string `json:"models"`
 		Limits    []struct {
 			Type  string  `json:"type"`
 			Value float64 `json:"value"`
@@ -603,6 +609,11 @@ func anthropicLimits(ctx context.Context, conn *Conn) ([]ClaudeLimit, error) {
 		for _, l := range e.Limits {
 			if l.Type != "" {
 				limit.Limits[clip(l.Type, 60)] = l.Value
+			}
+		}
+		for _, model := range e.Models {
+			if model != "" && len(limit.Models) < anthropicMaxLimitModels {
+				limit.Models = append(limit.Models, clip(model, 80))
 			}
 		}
 		if limit.Name != "" && len(limit.Limits) > 0 {
