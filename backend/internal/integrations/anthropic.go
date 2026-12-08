@@ -2,8 +2,10 @@ package integrations
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
 	"net/url"
@@ -61,11 +63,68 @@ func (anthropic) Meta() Meta {
 	}
 }
 
-func anthropicAuth(conn *Conn) authFunc {
-	return func(r *http.Request) {
-		r.Header.Set("x-api-key", conn.Creds.APIKey)
-		r.Header.Set("anthropic-version", anthropicVersion)
+const anthropicAdminPrefix = "sk-ant-admin"
+
+// anthropicGet GETs path and decodes the JSON answer into v. An answer that
+// is not a 200 becomes an error with the path, the status and what Anthropic
+// said about it: "the credentials were rejected" alone does not tell a wrong
+// key from a key that may not read reports. Nothing of the request is in it.
+func anthropicGet(ctx context.Context, conn *Conn, path string, v any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, conn.BaseURL+path, nil)
+	if err != nil {
+		return err
 	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("x-api-key", conn.Creds.APIKey)
+	req.Header.Set("anthropic-version", anthropicVersion)
+
+	resp, err := conn.Client.Do(req)
+	if err != nil {
+		return transportError(ctx, path, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		reason := anthropicReason(resp)
+		if resp.StatusCode != http.StatusUnauthorized && resp.StatusCode != http.StatusForbidden {
+			return fmt.Errorf("%s returned status %d%s", pathOnly(path), resp.StatusCode, reason)
+		}
+		hint := ""
+		if !strings.HasPrefix(conn.Creds.APIKey, anthropicAdminPrefix) {
+			hint = ". The reports need an Admin API key, which starts with " + anthropicAdminPrefix + "; this looks like another kind of key"
+		}
+		return fmt.Errorf("%w: %s returned status %d%s%s", errRejected, pathOnly(path), resp.StatusCode, reason, hint)
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxBodyBytes)).Decode(v); err != nil {
+		if isTimeout(ctx, err) {
+			return fmt.Errorf("%s took too long to answer", pathOnly(path))
+		}
+		return fmt.Errorf("%s returned an unexpected response", pathOnly(path))
+	}
+	return nil
+}
+
+// anthropicReason is what an error answer says, as " (type: message)", or
+// "" when it says nothing readable
+func anthropicReason(resp *http.Response) string {
+	var reply struct {
+		Error struct {
+			Type    string `json:"type"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	// An error answer is a few lines; more than that is not one
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 16<<10)).Decode(&reply); err != nil {
+		return ""
+	}
+	kind, message := clip(strings.TrimSpace(reply.Error.Type), 60), clip(strings.TrimSpace(reply.Error.Message), 240)
+	switch {
+	case kind != "" && message != "":
+		return " (" + kind + ": " + message + ")"
+	case kind != "" || message != "":
+		return " (" + kind + message + ")"
+	}
+	return ""
 }
 
 // ClaudeTokens are the tokens of a day, a model or the whole report
@@ -289,7 +348,7 @@ func anthropicPages[T any](ctx context.Context, conn *Conn, path string, query u
 			HasMore  bool    `json:"has_more"`
 			NextPage *string `json:"next_page"`
 		}
-		if err := getJSON(ctx, conn, path+"?"+query.Encode(), anthropicAuth(conn), &reply); err != nil {
+		if err := anthropicGet(ctx, conn, path+"?"+query.Encode(), &reply); err != nil {
 			return err
 		}
 		for _, item := range reply.Data {
@@ -476,7 +535,7 @@ func anthropicKeys(ctx context.Context, conn *Conn) ([]claudeAPIKey, error) {
 		Data []claudeAPIKey `json:"data"`
 	}
 	// The newest thousand; the widget shows a dozen
-	err := getJSON(ctx, conn, "/v1/organizations/api_keys?limit=1000", anthropicAuth(conn), &reply)
+	err := anthropicGet(ctx, conn, "/v1/organizations/api_keys?limit=1000", &reply)
 	return reply.Data, err
 }
 
@@ -636,21 +695,35 @@ func anthropicOrganization(ctx context.Context, conn *Conn) string {
 	var reply struct {
 		Name string `json:"name"`
 	}
-	if err := getJSON(ctx, conn, "/v1/organizations/me", anthropicAuth(conn), &reply); err != nil {
+	if err := anthropicGet(ctx, conn, "/v1/organizations/me", &reply); err != nil {
 		return ""
 	}
 	return clip(reply.Name, 80)
 }
 
+// Test checks the key the way the widget uses it: the organization, and a
+// day of each of the two reports. A key can answer the first and be refused
+// the reports, and then the widget would fail after a test that passed.
 func (anthropic) Test(ctx context.Context, conn *Conn) error {
 	var reply struct {
 		ID string `json:"id"`
 	}
-	if err := getJSON(ctx, conn, "/v1/organizations/me", anthropicAuth(conn), &reply); err != nil {
+	if err := anthropicGet(ctx, conn, "/v1/organizations/me", &reply); err != nil {
 		return err
 	}
 	if reply.ID == "" {
 		return errors.New("/v1/organizations/me returned an unexpected response")
+	}
+	end := time.Now().UTC().Truncate(24 * time.Hour)
+	day := anthropicRange(end.AddDate(0, 0, -1), end)
+	day.Set("limit", "1")
+	for _, path := range []string{"/v1/organizations/usage_report/messages", "/v1/organizations/cost_report"} {
+		var report struct {
+			Data []json.RawMessage `json:"data"`
+		}
+		if err := anthropicGet(ctx, conn, path+"?"+day.Encode(), &report); err != nil {
+			return err
+		}
 	}
 	return nil
 }
