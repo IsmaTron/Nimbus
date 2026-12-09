@@ -504,6 +504,12 @@ func main() {
 		// requests to this same API, as the token that calls them
 		API:         mcpserver.AppAPI(app),
 		AllowDelete: mcpserver.DeleteAllowed(),
+		// And the ones that add and change widgets call the widget
+		// service: the API keeps widgets closed to tokens
+		WidgetAdmin: widgetService,
+		Locked: func(userID string) bool {
+			return configWatcher != nil && configWatcher.Locks(userID)
+		},
 	}))
 
 	// Start health check monitor

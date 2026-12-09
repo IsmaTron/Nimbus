@@ -61,8 +61,11 @@ This Nimbus also has tools that show how the dashboard is organized and tools th
 - Only make the changes the user asked for. For a reorganization of many tiles or groups, tell the user the plan first, then say what was changed.
 - Service URLs are listed without their query string and credentials. Never send "url" to update_service unless the user gives a new address: the stored one would lose that part.
 - A tab can have a free layout (get_layout): a document that gives every section a width and every tile a cell. Without one the tab shows the standard grid. set_layout replaces the whole document, so read it first and send it back complete.
-- Widgets can be read, not created, edited or moved from here.
 - The user keeps the accounts they sign in to their services with (get_login_accounts): an email each, never a password. assign_login_account says which one a service uses; set_login_accounts replaces the list. The emails are the user's own: use them only for what was asked.`
+
+// Without the widget tools (tools_widgets.go)
+const widgetsClosedInstructions = `
+- Widgets can be read, not created, edited or moved from here.`
 
 const deleteInstructions = `
 - delete_service and delete_group delete for good; there is no undo. Use them only when the user asked to delete that very thing, and repeat its exact name in "confirm".`
@@ -82,6 +85,7 @@ type TileInfo struct {
 	Key  string   `json:"key" jsonschema:"service:<id> or widget:<id>; the name a free layout knows the tile by"`
 	ID   string   `json:"id"`
 	Kind string   `json:"kind" jsonschema:"service or widget"`
+	Type string   `json:"type,omitempty" jsonschema:"for a widget, its type"`
 	Name string   `json:"name"`
 	URL  string   `json:"url,omitempty" jsonschema:"without query string or credentials"`
 	Size string   `json:"size,omitempty" jsonschema:"card size on the standard grid: 1x1, 2x1 or 2x2"`
@@ -560,6 +564,7 @@ func (t *tools) getStructure(ctx context.Context, req *mcp.CallToolRequest, in s
 			Key:  "widget:" + widget.ID,
 			ID:   widget.ID,
 			Kind: "widget",
+			Type: widget.Type,
 			Name: name,
 			Size: widget.CardSize,
 		}})
