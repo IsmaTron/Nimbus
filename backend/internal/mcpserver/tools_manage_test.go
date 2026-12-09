@@ -154,6 +154,8 @@ func TestGetStructure(t *testing.T) {
 	weather := home.Tiles[3]
 	assert.Equal(t, "widget:wid-weather", weather.Key)
 	assert.Equal(t, "widget", weather.Kind)
+	assert.Equal(t, "weather", weather.Type)
+	assert.Empty(t, jellyfin.Type)
 	assert.Empty(t, weather.URL)
 
 	// One tab, named by one of its sections, and only counted

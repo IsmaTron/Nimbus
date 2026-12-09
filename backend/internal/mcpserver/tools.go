@@ -193,6 +193,8 @@ func (t *tools) register(server *mcp.Server) {
 	// the tools that organize the dashboard (tools_manage.go)
 	t.registerPersonal(server)
 	t.registerManage(server)
+	// And the ones that add and change widgets (tools_widgets.go)
+	t.registerWidgets(server)
 
 	server.AddResource(&mcp.Resource{
 		URI:         DashboardURI,

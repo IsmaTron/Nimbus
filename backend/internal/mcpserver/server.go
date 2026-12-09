@@ -93,6 +93,12 @@ type Deps struct {
 	// two that delete.
 	API         APIFunc
 	AllowDelete bool
+	// WidgetAdmin turns on the tools that add and change widgets (personal
+	// fork, tools_widgets.go); nil leaves them out. AllowDelete adds the one
+	// that deletes. Locked says whether a configuration file manages the
+	// dashboard of a user, who then can't change it; nil means nobody's.
+	WidgetAdmin WidgetAdmin
+	Locked      func(userID string) bool
 
 	// For token authentication on the HTTP endpoint
 	Users  *repository.UserRepository
@@ -120,13 +126,25 @@ func NewServer(deps Deps) *mcp.Server {
 // personalInstructions is what the tools of the personal fork add to the
 // instructions, when they are on
 func personalInstructions(deps Deps) string {
-	switch {
-	case deps.API == nil:
-		return ""
-	case deps.AllowDelete:
-		return manageInstructions + deleteInstructions
+	text := ""
+	if deps.API != nil {
+		text = manageInstructions
+		if deps.WidgetAdmin == nil {
+			text += widgetsClosedInstructions
+		}
 	}
-	return manageInstructions
+	if deps.WidgetAdmin != nil {
+		text += widgetInstructions
+	}
+	if deps.AllowDelete {
+		if deps.API != nil {
+			text += deleteInstructions
+		}
+		if deps.WidgetAdmin != nil {
+			text += widgetDeleteInstructions
+		}
+	}
+	return text
 }
 
 // NewHandler serves the MCP server over Streamable HTTP. Requests need an API

@@ -26,6 +26,8 @@ type restDouble struct {
 	// Written while a request is served, read by the test afterwards
 	mu   sync.Mutex
 	seen []string
+	// The widget tools do not go through the API: this is their service
+	widgets *fakeWidgetAdmin
 }
 
 // changes are the requests that changed something, as "<METHOD> <url> <body>"
@@ -124,6 +126,8 @@ func newManageTestServer(t *testing.T, allowDelete bool) (*mcpTestServer, *restD
 	deps.Tokens = repository.NewAPITokenRepository(db)
 	deps.API = AppAPI(rest.app)
 	deps.AllowDelete = allowDelete
+	rest.widgets = &fakeWidgetAdmin{data: data}
+	deps.WidgetAdmin = rest.widgets
 
 	app := fiber.New()
 	app.All("/mcp", NewHandler(deps))
