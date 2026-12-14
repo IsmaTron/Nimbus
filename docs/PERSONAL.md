@@ -4,6 +4,8 @@ Fork de uso personal de [Turbootzz/Nimbus](https://github.com/Turbootzz/Nimbus).
 
 No es una versión oficial. No se abren solicitudes de cambio contra el repositorio original desde aquí.
 
+Al día con la versión 2.1.1 del autor (su rama principal del 8 de diciembre de 2026, fusionada el 14).
+
 ## Ramas
 
 | Rama | Para qué |
@@ -560,6 +562,8 @@ pct exec 113 -- docker compose -f /opt/stacks/nimbus-beta/compose.yaml up -d
 ```
 
 ## Traer los cambios del autor
+
+Antes de fusionar, mirar si el autor cambió la firma de algo que usa el código propio: Git fusiona esos ficheros sin avisar y el fallo solo sale al compilar. En la 2.1.1 pasó con `ServiceRepository.Update`, que usa `move_service` del MCP (`mcpserver.ServiceWriter`). Las pruebas nuevas del autor sobre la vista de pestañas pueden tropezar con lo que la barra de edición añade a la pantalla.
 
 ```bash
 git remote add upstream https://github.com/Turbootzz/Nimbus.git   # solo la primera vez
