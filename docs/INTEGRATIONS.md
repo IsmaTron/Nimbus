@@ -23,6 +23,7 @@ Add integrations under **Settings, Integrations**, then pick one under **Live nu
 | Radarr | wanted, queued, movies | API key | Settings, General. Also feeds the calendar widget (releases). |
 | Railway | services, failed deployments, last deployment | account token | The URL is `https://backboard.railway.com`. Fill in **Project** with the project ID. A project token does not work. |
 | Raindrop.io | bookmarks, collections | token | The URL is `https://api.raindrop.io`. Copies bookmarks to the dashboard as tiles: see [actions](#actions). |
+| SiteWatcher | sites available, unavailable, 24 hour uptime | none | Reads a public status page, see [SiteWatcher](#sitewatcher). The two counts leave out paused sites and sites without recent data. |
 | Sonarr | wanted, queued, series | API key | Settings, General. Also feeds the calendar widget (episodes). |
 | Technitium DNS | queries, blocked %, cached %, clients, over the last hour | API token | Administration, Sessions, Create Token, for a user that may only view the dashboard. The token is sent in the request body, never in the URL. |
 | Uptime Kuma | monitors up, down, and the share that is up or the 24 hour uptime | API key, or none | Reads `/metrics` or a public status page, see [Uptime Kuma](#uptime-kuma). Pending and maintenance monitors are not counted. |
@@ -38,6 +39,8 @@ The URL is the address the Nimbus server uses to reach the app, including a sub 
 Some apps have settings of their own, such as the Proxmox node. They show in the integration form under the credentials.
 
 **Verify TLS certificate** is on by default. Turning it off makes a self-signed certificate work, but Nimbus then can't tell the app from an impostor on the network, who would get the credentials. Only turn it off on a network you trust. If the app redirects Nimbus to another host or port, the credentials are not sent along (only an upgrade from `http://` on port 80 to `https://` on port 443 of the same host keeps them). An app that redirects from one non-standard port to another, for example `http://nas.lan:5000` to `https://nas.lan:5001`, therefore fails to connect: enter its final `https://` URL.
+
+For the same reason, changing the URL of a saved integration to another host or port asks for the credentials again: saved credentials only go to the app they were entered for.
 
 ### Proxmox VE
 
@@ -55,6 +58,15 @@ Uptime Kuma has no official REST API. Nimbus can read it in two ways:
 | Tile | Up, Down, Up share (% of the counted monitors that is up now) | Up, Down, Uptime 24h (average uptime of those monitors over the last 24 hours) |
 
 Status page mode needs no key and Nimbus sends none. Uptime Kuma caches these endpoints, so a change can take a minute (up to five for the monitor list) to show.
+
+### SiteWatcher
+
+Enter the address of a public [SiteWatcher](https://github.com/NikKurkov/sitewatcher) status page as the URL, for example `https://sitewatcher.lan/homelab`. Its `/data` link works too, without the `?days=` part. Nimbus reads `GET <page>/data?days=1`, which is public, so it sends no credentials and only counts the sites on that page.
+
+- **Available** and **Unavailable** count the sites by their current state. Paused sites and sites without recent data are in neither.
+- **Uptime 24h** is the share of successful checks of every site on the page over the last 24 hours, paused ones included. It shows `-` while there are no results.
+
+Don't enter a private status page link (`/status/<token>`): the token in it is a password, and Nimbus keeps the URL like any other address, in plain text and in dashboard exports.
 
 ### Home Assistant extra entities
 

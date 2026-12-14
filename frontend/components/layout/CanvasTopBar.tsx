@@ -36,7 +36,8 @@ function TopBarClock() {
   )
 }
 
-// Current weather, when the dashboard has a weather widget
+// Current weather, when the dashboard has a weather widget. The narrowest
+// phones have no room for it next to the clock and the buttons.
 function TopBarWeather() {
   const t = useTranslations('layout.topBar')
   const weatherLabel = useWeatherLabel()
@@ -48,7 +49,7 @@ function TopBarWeather() {
   const label = info.location ? t('weatherIn', { condition, location: info.location }) : condition
   return (
     <p
-      className="text-text-primary flex shrink-0 items-center gap-1.5 text-sm font-medium"
+      className="text-text-primary flex shrink-0 items-center gap-1.5 text-sm font-medium max-[359px]:hidden"
       title={label}
     >
       <span aria-hidden="true">{icon}</span>
@@ -65,11 +66,13 @@ function TopBarWeather() {
 
 // Top bar of the canvas layout; the user menu holds the navigation. It keeps
 // a fixed translucency, so it stays readable whatever the card opacity is.
+// data-chrome: it takes the wallpaper's tone when the cards do (globals.css).
 export default function CanvasTopBar() {
   const t = useTranslations('layout.topBar')
   return (
     <header
       data-canvas-chrome
+      data-chrome
       className="bg-card/85 border-card-border sticky top-0 z-30 border-b backdrop-blur-md"
     >
       <h1 className="sr-only">{t('heading')}</h1>

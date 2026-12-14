@@ -122,7 +122,9 @@ function SortableDroppableTab({
   const look =
     variant === 'row'
       ? `gap-2 rounded-t-lg px-3 py-2 sm:px-4 ${
-          isSelected ? 'bg-card border-card-border border-b-card border-t border-r border-l' : quiet
+          isSelected
+            ? 'bg-card border-card-border border-b-card wallpaper-surface wallpaper:border-b-primary wallpaper:border-b-2 border-t border-r border-l'
+            : quiet
         }`
       : level === 'tab'
         ? `personal-tab gap-2 rounded-lg border px-3 py-2 sm:px-4 ${
