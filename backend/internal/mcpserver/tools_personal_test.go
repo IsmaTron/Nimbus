@@ -27,7 +27,7 @@ func (f *fakeWriter) Create(_ context.Context, service *models.Service) error {
 	return nil
 }
 
-func (f *fakeWriter) Update(_ context.Context, service *models.Service) error {
+func (f *fakeWriter) Update(_ context.Context, _, service *models.Service) error {
 	copied := *service
 	f.updated = append(f.updated, &copied)
 	return nil

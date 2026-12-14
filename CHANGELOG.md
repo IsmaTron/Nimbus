@@ -6,6 +6,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-08
+
+A security release. Update if you use Google, GitHub, Discord or OIDC sign-in and have public registration on (the default). Reported by [@KoseceMehmet](https://github.com/KoseceMehmet).
+
+### Security
+
+- Signing in with Google, GitHub, Discord or OIDC no longer opens an existing account just because the email address matches. Anyone could register an address with a password of their own before its owner arrived; the owner's first sign-in with a provider then landed in that account, where the other person's password, sessions and API tokens kept working. An account is now only matched by email when a provider made it with a verified address. This needed public registration (on by default) and at least one provider.
+- An OAuth sign-in only completes in the browser that started it. A callback link made in one browser could sign whoever opened it in to the link maker's account.
+- Changing the URL of an integration to another host or port asks for its credentials again. Before, the saved credentials went along to the new address, so a moment in someone's session was enough to collect their API keys on another host.
+
+### Added
+
+- **Connect a provider** under Settings → Profile: an account with a password connects Google, GitHub, Discord or OIDC while signed in, and signs in with it from then on. See [Existing accounts](docs/CONFIGURATION.md#existing-accounts).
+
+### Changed
+
+- An account with a password can change and reset it, and upload a profile picture, while a provider is connected. Before, the password kept signing in but could not be changed.
+
+### Upgrading from 2.1.0
+
+- **Password accounts and providers.** Signing in with a provider for the first time on an account that has a password now gives "An account with this email already exists". Sign in with the password and connect the provider under Settings → Profile. Accounts that already sign in with a provider are not affected. An account without a password whose address no provider verified needs an admin; see [Existing accounts](docs/CONFIGURATION.md#existing-accounts).
+- **Start the sign-in on the address of the redirect URL.** The sign-in is tied to the browser with a cookie, so it has to start on the host that `GOOGLE_REDIRECT_URL` (or the one of your provider) names. Started on another address, such as the server's IP, it ends on the login page with "Sign-in could not be verified"; trying again from there works.
+- **Moving an integration.** Enter the API key or password again when you change the host or port of its URL. Another path on the same host, and http on port 80 to https on port 443, keep them.
+- **Check accounts that were matched by email before.** If public registration was on, an account with both a provider and a password may have been made by someone else than its owner. An admin lists them with `SELECT email FROM users WHERE provider <> 'local' AND password IS NOT NULL;`. When in doubt, delete the account and let its owner sign in again: a new password alone leaves the other person's session (up to 30 days), API tokens and webhooks in place. For an account you trust, the owner sets a new password with "Forgot password", or an admin clears it, after which only the provider signs in: `UPDATE users SET password = NULL WHERE id = '...';`.
+
+## [2.1.0] - 2026-12-07
+
 Boards, sections, discovery, importers, a public status page, theming, translations, more notification targets, scoped API tokens and an MCP endpoint. Existing users keep their layout, groups and theme until they change them; the language follows their browser (see [Upgrading from 2.0](#upgrading-from-20)).
 
 ### Added
@@ -29,11 +56,13 @@ Boards, sections, discovery, importers, a public status page, theming, translati
 - **Installable app (PWA)**: install Nimbus from the user menu; an offline page shows the services from the last sync. Needs HTTPS or localhost. See [docs/PWA.md](docs/PWA.md). (#203)
 - **Docker through Portainer**: the Docker integration takes a Portainer environment URL and an API key. (#267)
 - **Integration options**: Proxmox VE limited to one node, Uptime Kuma read from a public status page, and up to two extra Home Assistant entities. (#216, #218, #219)
+- **SiteWatcher integration**: how many sites are available and unavailable and the 24 hour uptime of the page, read from a public SiteWatcher status page without credentials. See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md#sitewatcher). (#299)
 - **Helm chart** in [`charts/nimbus`](charts/nimbus) with optional built-in PostgreSQL, and a Portainer template and app store listing files in [`distribution/`](distribution/README.md) (not submitted to the stores yet). (#235)
 
 ### Changed
 
 - New accounts start with sections on the canvas and glass cards (75% opacity, 12px blur). Existing accounts keep tabs and their card look. (#200, #221)
+- **Wallpapers** with the Default theme: see-through cards (under 60% opacity) follow the wallpaper when it is the opposite of your mode, so light mode gets dark glass on a dark wallpaper and dark mode gets light glass on a bright one, instead of grey; the top bar, header and sidebar go with them. Headings and other text straight on the wallpaper lose their box on a picture that is dark or light all over, and get text colours that fit it. The metrics chart uses the theme's colours. See [docs/THEMING.md](docs/THEMING.md#themes). (#306)
 - An integration that needs credentials and has none is not contacted until you enter them. (#198)
 - Uptime Kuma no longer shows two numbers labelled "Up": metrics mode shows Up, Down and Up share. (#218)
 - Home Assistant states without a unit show as text instead of a number. (#219)
@@ -43,7 +72,10 @@ Boards, sections, discovery, importers, a public status page, theming, translati
 
 - Buttons and text that sit directly on a wallpaper, such as Edit, Add Widget and the group tabs, could be unreadable. They get a card surface now. (#270)
 - Hover backgrounds never showed, because their colour was not defined. (#270)
+- Status and accent-coloured text on a card ("Online", response times, uptime, links) could be unreadable in light mode on a dark wallpaper, or dark mode on a bright one, with cards from 60% up to 100% opacity. With the Default theme such text now moves towards the main text colour; filled status icons, dots and bars keep their colour. (#313)
+- Descriptions and hints on a see-through card over a wallpaper could be unreadable. Grey text now moves towards the main text colour as cards get more see-through, and a stale or missing value is also shown in italics. (#305)
 - Closing the emoji picker on the edit service page saved the form. (#271)
+- On a phone the profile picture in the top bar was squashed when the bar also showed the weather. On a narrow phone the service form was wider than the screen, and on the landing page of a demo instance the name ran into the Nimbus Cloud link. (#311)
 - The widget dialog now closes with Esc, keeps keyboard focus inside and returns it to the button that opened it. (#271)
 - Uploaded profile pictures did not load. (#293)
 - With many group tabs the Add button went out of view; the tabs now scroll by wheel, touch and keyboard. (#293)
@@ -55,12 +87,14 @@ Boards, sections, discovery, importers, a public status page, theming, translati
 - `docker-compose.yml` did not pass `PROMETHEUS_API_KEY` to the container. (#286)
 - Sign Out in the sidebar now goes through the API client; in the unified image it posted to an address built from `NEXT_PUBLIC_API_URL`, which there is `same-origin`. (#289)
 - The docker-compose importer skips a service whose host port Docker picks from a range, instead of linking to a port it may not get. (#292)
+- Resizing a tile or moving it to another group could undo an edit of the same service saved at the same moment, and a resize that failed undid such an edit on screen too. (#301)
+- Deleting a service, or switching it from an uploaded icon to another kind, deleted the image file while other services, also of other users, still used it. A switch that failed to save deleted it too. (#301)
 
 ### Security
 
 - Integrations drop their credentials when a redirect leaves the service (another scheme, host or port; only `http` on port 80 to `https` on port 443 of the same host counts as the same service), and refuse such a redirect when it would carry the request body. (#284)
 - Webhooks and notifications refuse a redirect to another scheme, host or port, so their token never follows it. (#233)
-- A failed health check no longer stores the request URL in its error, so a key in a service URL's query or user name stays out of the database; integration, widget and webhook errors leave it out too. (#286)
+- A failed health check no longer stores the request URL in its error, so a key in a service URL's query or user name stays out of the database; integration, widget and webhook errors leave it out too. The upgrade removes the URL from health check errors stored before. (#286)
 - Webhooks use the same safe HTTP client as integrations: cloud metadata addresses are blocked and redirects stop after 5. LAN and loopback targets still work. (#233)
 - Service URLs must be `http` or `https`. Any scheme, `javascript:` included, was accepted before. (#224)
 - Health checks refuse cloud metadata addresses such as 169.254.169.254. LAN addresses stay allowed. (#224)
@@ -73,7 +107,7 @@ Boards, sections, discovery, importers, a public status page, theming, translati
 
 ### Upgrading from 2.0
 
-1. **Back up your database.** Migrations `000035`–`000039`, `000041` and `000042` run on start and only go forward. Your dashboard stays as it was: groups stay tabs, cards keep their look, the theme stays Default, and everything you have moves to a default board called "Home".
+1. **Back up your database.** Migrations `000035`–`000039` and `000041`–`000043` run on start and only go forward. Your dashboard stays as it was: groups stay tabs, cards keep their look, the theme stays Default, and everything you have moves to a default board called "Home".
 2. **API tokens have scopes now.** Existing tokens keep their read access (full tokens also `write:services`), but can no longer reach webhooks, preferences, uploads, widget writes or the live stream, and an admin's token no longer reads other users' Prometheus metrics. No existing token gets the `mcp` scope. Each token is limited to `API_TOKEN_RATE_LIMIT` requests per minute (default 600). See [Tokens created before scopes](docs/CONFIGURATION.md#tokens-created-before-scopes).
 3. **Service URLs must be `http` or `https`.** A service with another scheme keeps working and can still be moved, resized or renamed; changing its URL needs an `http` or `https` one.
 4. **Redirects to another address lose credentials.** An integration whose URL redirects to another host, port or scheme (apex to `www`, or `http://nas:5000` to `https://nas:5001`) gets a 401 now; plain `http` on port 80 to `https` on port 443 of the same host still keeps them. A webhook or notification URL that redirects to another scheme, host or port, `http` to `https` included, no longer delivers. Use the final URL.
@@ -236,7 +270,9 @@ First stable release.
 - Mobile layout.
 - Docker images for amd64 and arm64 with a docker-compose setup on PostgreSQL 18.
 
-[Unreleased]: https://github.com/Turbootzz/Nimbus/compare/v2.0.0...develop
+[Unreleased]: https://github.com/Turbootzz/Nimbus/compare/v2.1.1...develop
+[2.1.1]: https://github.com/Turbootzz/Nimbus/compare/v2.1.0...v2.1.1
+[2.1.0]: https://github.com/Turbootzz/Nimbus/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Turbootzz/Nimbus/compare/v1.3.1...v2.0.0
 [1.3.1]: https://github.com/Turbootzz/Nimbus/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Turbootzz/Nimbus/compare/v1.2.3...v1.3.0

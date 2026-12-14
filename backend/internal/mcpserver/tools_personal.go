@@ -19,7 +19,8 @@ import (
 // ServiceWriter adds and changes services
 type ServiceWriter interface {
 	Create(ctx context.Context, service *models.Service) error
-	Update(ctx context.Context, service *models.Service) error
+	// Update saves what differs from read, the service as it was loaded
+	Update(ctx context.Context, read, service *models.Service) error
 }
 
 type addServiceInput struct {
@@ -154,8 +155,10 @@ func (t *tools) moveService(ctx context.Context, req *mcp.CallToolRequest, in mo
 	if err != nil {
 		return nil, ServiceStatus{}, err
 	}
+	// Only the group is written: what somebody saved meanwhile stays
+	read := *stored
 	stored.GroupID = &group.ID
-	if err := t.deps.Writer.Update(ctx, stored); err != nil {
+	if err := t.deps.Writer.Update(ctx, &read, stored); err != nil {
 		return nil, ServiceStatus{}, internalError("move the service", err)
 	}
 	return t.getServiceStatus(ctx, req, serviceInput{Service: service.ID})

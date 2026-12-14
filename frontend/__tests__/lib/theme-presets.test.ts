@@ -65,6 +65,89 @@ describe('theme presets', () => {
     }
   })
 
+  it('grey text on a see-through surface: the theme grey at 100%, a quarter of it from 80% down', () => {
+    const share = globals.match(
+      /--grey-share: clamp\((\d+)%, \(var\(--card-opacity, 100%\) - (\d+)%\) \* ([\d.]+) \+ (\d+)%, (\d+)%\);/
+    )
+    expect(share).not.toBeNull()
+    const [min, knee, slope, base, max] = share!.slice(1).map(Number)
+    const at = (opacity: number) => Math.min(Math.max((opacity - knee) * slope + base, min), max)
+    // 100% is the default: nothing may change there
+    expect([100, 90, 80, 0].map(at)).toEqual([100, 62.5, 25, 25])
+
+    const utility = (name: string) => {
+      const start = globals.indexOf(`@utility ${name} {`)
+      return globals.slice(start, globals.indexOf('\n}', start))
+    }
+    for (const name of ['glass-card', 'wallpaper-surface']) {
+      expect(utility(name), name).toContain('@apply wallpaper-text;')
+    }
+    // Only with a wallpaper, mixed from the theme's own greys, not inside fields and dialogs
+    const rule = utility('wallpaper-text')
+    expect(rule).toContain('html[data-wallpaper] & {')
+    for (const grey of ['secondary', 'muted']) {
+      expect(rule).toContain(`var(--solid-text-${grey}) var(--grey-share),`)
+      expect(rule).toContain(`--color-text-${grey}: var(--solid-text-${grey});`)
+      expect(globals).toContain(`  --solid-text-${grey}: var(--color-text-${grey});`)
+    }
+    expect(rule).toContain(":is(input, textarea, select, [role='dialog'], [role='alertdialog'])")
+  })
+
+  it('a surface that follows the wallpaper takes the default colours of its tone', () => {
+    const block = (tone: string) => {
+      const selector =
+        `  html[data-tone-cards][data-wallpaper-tone='${tone}']\n` +
+        `    :is(.glass-card, .wallpaper-surface, .wallpaper-panel, [data-chrome]),\n` +
+        `  html[data-wallpaper-even][data-wallpaper-tone='${tone}'] .wallpaper-panel {`
+      const start = globals.indexOf(selector)
+      expect(start, tone).not.toBe(-1)
+      return globals.slice(start, globals.indexOf('}', start))
+    }
+    const root = globals.slice(globals.indexOf(':root {'), globals.indexOf('/* Dark mode color'))
+    const value = (css: string, name: string) => css.match(new RegExp(`${name}: ([^;]+);`))?.[1]
+    // The greys go in twice: wallpaper-text mixes from --solid-text-*, and a
+    // bar around the page, which has no wallpaper-text, reads --color-text-*
+    const names = [
+      ['background', '--color-background'],
+      ['foreground', '--color-foreground'],
+      ['primary-light', '--color-primary-light'],
+      ['card', '--color-card'],
+      ['card-border', '--color-card-border'],
+      ['card-hover', '--color-card-hover'],
+      ['sidebar', '--color-sidebar'],
+      ['sidebar-border', '--color-sidebar-border'],
+      ['text-primary', '--color-text-primary'],
+      ['text-secondary', '--solid-text-secondary'],
+      ['text-muted', '--solid-text-muted'],
+      ['text-secondary', '--color-text-secondary'],
+      ['text-muted', '--color-text-muted'],
+    ]
+    for (const [token, name] of names) {
+      expect(value(block('dark'), name), token).toBe(`var(--dark-${token})`)
+      expect(value(block('light'), name), token).toBe(value(root, `--color-${token}`))
+    }
+  })
+
+  it('coloured text on a card that clashes with the wallpaper moves to the text colour', () => {
+    const start = globals.indexOf('html[data-tone-clash] :is(.glass-card, .wallpaper-surface) {')
+    expect(start).not.toBe(-1)
+    // Outside the layers, or the text colour class on the element would win
+    expect(start).toBeGreaterThan(globals.lastIndexOf('@layer base {'))
+    expect(globals.slice(globals.lastIndexOf('@layer base {'), start)).toContain('\n}\n')
+    const block = globals.slice(start, globals.indexOf('\n}\n', start))
+    for (const colour of ['success', 'warning', 'error', 'info', 'primary']) {
+      expect(block).toContain(
+        `&.text-${colour},\n  & .text-${colour} {\n    color: color-mix(in srgb, var(--color-${colour}) var(--grey-share), var(--color-text-primary));`
+      )
+    }
+    // A filled icon is read by its hue and keeps it
+    for (const colour of ['success', 'warning', 'error']) {
+      expect(block).toContain(
+        `& :is(.text-${colour} svg, svg.text-${colour})[fill='currentColor'] {\n    color: var(--color-${colour});`
+      )
+    }
+  })
+
   it('a preset brings its mode and accent; default only drops the preset', () => {
     expect(presetChange('nord')).toEqual({
       theme_preset: 'nord',
