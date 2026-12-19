@@ -195,9 +195,9 @@ Límites:
 - No hay deshacer. Un movimiento se deshace con otro; un borrado, no.
 - `MCP_ALLOW_DELETE` vale para todos los tokens con `write:services` del servidor.
 
-#### Conectar Claude a la beta
+#### Conectar Claude
 
-1. En `https://nimbus-beta.home.arpa`, **Ajustes → API Tokens**: crear un token con `mcp` y `write:services` (o `mcp` y `read:services` para uno que solo mire). Se enseña una vez.
+1. En `https://nimbus.home.arpa`, **Ajustes → API Tokens**: crear un token con `mcp` y `write:services` (o `mcp` y `read:services` para uno que solo mire). Se enseña una vez.
 2. El certificado es de la CA propia y Node no usa el almacén de Windows, así que el cliente necesita la raíz en un fichero PEM (por ejemplo `C:\certs\home-root.pem`).
 
 **Claude Desktop** (Ajustes → Desarrollador → Editar configuración), con Node.js 18 o posterior instalado:
@@ -210,7 +210,7 @@ Límites:
       "args": [
         "-y",
         "mcp-remote",
-        "https://nimbus-beta.home.arpa/mcp",
+        "https://nimbus.home.arpa/mcp",
         "--transport",
         "http-only",
         "--header",
@@ -230,7 +230,7 @@ Si ya hay otros servidores en `mcpServers`, se añade `nimbus` junto a ellos. De
 **Claude Code:**
 
 ```bash
-claude mcp add --transport http nimbus https://nimbus-beta.home.arpa/mcp \
+claude mcp add --transport http nimbus https://nimbus.home.arpa/mcp \
   --header "Authorization: Bearer nimbus_tu_token"
 ```
 
@@ -239,7 +239,7 @@ con `NODE_EXTRA_CA_CERTS` apuntando a la raíz en el entorno desde el que se lan
 Comprobación sin Claude, desde un equipo que confíe en la CA:
 
 ```bash
-curl -s https://nimbus-beta.home.arpa/mcp \
+curl -s https://nimbus.home.arpa/mcp \
   -H "Authorization: Bearer nimbus_tu_token" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
@@ -248,7 +248,7 @@ curl -s https://nimbus-beta.home.arpa/mcp \
 
 Los conectores que se añaden desde claude.ai (web y móvil) llaman desde los servidores de Anthropic, no desde el equipo: no llegan a un nombre `home.arpa`. Para eso haría falta publicar `/mcp` en internet, que no es el planteamiento de este panel.
 
-Para borrar por MCP, en `docker-compose.yml` de la beta, bajo `environment:` del servicio, `MCP_ALLOW_DELETE: "true"`, y `docker compose up -d`.
+Para borrar por MCP, en `/opt/stacks/nimbus/compose.yaml`, bajo `environment:` del servicio, `MCP_ALLOW_DELETE: "true"`, y `docker compose up -d`.
 
 ### 21. Estilos de mosaico
 
@@ -515,50 +515,85 @@ Del MCP (función 20), las pruebas automáticas recorren el camino entero con un
 
 Del diseño libre (función 22), las pruebas automáticas cubren la aritmética, el guardado y el manejo con teclado y botones. Los gestos con el ratón (arrastrar, tirar de esquinas y bordes) dependen de medidas reales de pantalla: están probados a mano en Chrome con el componente y las tarjetas reales, no en GitHub Actions. Lo mismo la barra de edición (función 25): las pruebas automáticas cubren qué ofrece cada menú y qué hace; que los menús queden por encima de las pestañas y quepan en una pantalla de móvil está comprobado a mano en Chrome. Los arrastres entre secciones y hacia la barra de pestañas (los del diseño y los del panel) están comprobados en Chrome con el panel entero y un servidor simulado en memoria; las pruebas automáticas cubren a qué grupo va la tarjeta y el deshacer, no el gesto. Del widget de Trakt (función 32), las rutas, las cabeceras y los campos están tomados de los contratos que Trakt publica en su repositorio `trakt/trakt-api`; las pruebas automáticas van contra un servidor simulado con esas formas. **Contra la API real está probado desde el 8-12-2026** con un perfil público: historial, totales y tendencias responden como se esperaba, y las reproducciones de episodios y películas suman lo que Trakt da en el perfil. Esa primera lectura enseñó dos cosas que el simulado no decía y que están corregidas: Trakt da las series vistas de cien en cien, y con solo las veinte últimas se quedaban fuera series que sí tenían episodio programado. La lista de pendientes de ese perfil está vacía, así que el orden en que llega sigue sin comprobar con datos reales. Las carátulas están probadas contra un servidor simulado (descarga, tipos de imagen, tamaño máximo, servidores que no son de Trakt, caducidad) y la galería está mirada en Chrome con imágenes de ejemplo; **contra la API real, que Trakt devuelva la dirección de la carátula con `extended=images` y que su servidor de imágenes la entregue, no está probado** hasta desplegarlo. Cómo se ve en cada tamaño, en claro y en oscuro, está mirado en Chrome con datos de ejemplo. Del widget de Proxmox (función 31), los campos son los de `/cluster/resources`, que la integración del autor ya leía; las pruebas automáticas van contra un servidor simulado. **Contra un Proxmox real está probado desde el 8-12-2026** con un token con el rol PVEAuditor: Proxmox VE 9.2, un nodo, tres máquinas virtuales, ocho contenedores y cuatro almacenamientos. Del widget de Railway (función 29), las consultas son las que usa el CLI oficial de Railway para `railway usage` y los campos están comprobados contra el esquema GraphQL que ese CLI trae; las pruebas automáticas van contra un servidor simulado con esas formas. **Contra la API real está probado desde el 8-12-2026** con un token de cuenta: cuatro proyectos y dieciocho servicios, y la suma de los costes por proyecto y por recurso coincide con la cifra de Railway. Del uso de Claude (función 28), la integración está escrita a partir de la documentación de la Admin API y probada contra un servidor simulado que responde con sus formas. **Contra la API real está probada desde el 8-12-2026** con una clave de administrador: organización, uso, coste, claves y límites responden como se esperaba, y el coste cuadra con los tokens por el precio del modelo, así que la lectura en céntimos es correcta. Claude Code no devolvió datos (no hay uso con clave de API), de modo que esa parte sigue probada solo contra el simulado; cómo se ve el widget en cada tamaño, en claro y en oscuro, está mirado en Chrome con datos de ejemplo. De las cuentas de acceso (función 27), las pruebas automáticas cubren el documento, el guardado, el diálogo, las tarjetas y las herramientas MCP; que el botón de copiar no abra el servicio y que la fila quepa en la tarjeta de detalle está comprobado en Chrome con el panel entero y un servidor simulado. Del fondo con el color del grupo (función 26), las pruebas automáticas cubren los colores que se calculan y cuándo se ponen y se quitan; cómo se ve, el fundido entre pestañas y que el texto se lea, está mirado a mano en Chrome, en tema claro y oscuro.
 
-## Desplegar como beta, junto al Nimbus de siempre
+## Desplegar
 
-`docker-compose.personal.yml` levanta un segundo Nimbus (proyecto `nimbus-beta`, puerto 3002) con su propia base de datos. **Nunca debe apuntar a `nimbus-db`**: las migraciones de esta versión solo van hacia delante.
+`docker-compose.personal.yml` levanta el Nimbus del homelab: proyecto `nimbus`, contenedores `nimbus` y `nimbus-db`, puerto 3000, detrás de Caddy en `https://nimbus.home.arpa`. Hasta el 17 de diciembre de 2026 corría como beta (proyecto `nimbus-beta`, puerto 3002) junto a la imagen oficial; el paso de una cosa a la otra está más abajo.
 
-En el host de Proxmox:
+Las migraciones solo van hacia delante: antes de actualizar, copia de la base de datos.
+
+Actualizar tras una compilación nueva (Shell del host de Proxmox):
 
 ```bash
-# 1. Copiar el compose al LXC 113
-curl -fsSL https://raw.githubusercontent.com/IsmaTron/Nimbus/personal/docker-compose.personal.yml -o /root/nimbus-beta-compose.yaml
-pct exec 113 -- mkdir -p /opt/stacks/nimbus-beta
-pct push 113 /root/nimbus-beta-compose.yaml /opt/stacks/nimbus-beta/compose.yaml
+pct exec 113 -- sh -c 'docker exec nimbus-db pg_dump -U nimbus -d nimbus -Fc > /root/nimbus-antes.dump'
+pct exec 113 -- docker compose -f /opt/stacks/nimbus/compose.yaml pull
+pct exec 113 -- docker compose -f /opt/stacks/nimbus/compose.yaml up -d
+```
 
-# 2. Crear contenedores y volúmenes, y arrancar solo la base de datos
-pct exec 113 -- docker compose -f /opt/stacks/nimbus-beta/compose.yaml create
-pct exec 113 -- docker compose -f /opt/stacks/nimbus-beta/compose.yaml start db
+Qué hay que copiar para no perder nada: la base de datos **y** el volumen `nimbus_uploads_data`. En ese volumen están los iconos, las carátulas y, si no se definen en el `.env`, las claves `JWT_SECRET` y `ENCRYPTION_KEY` (`.secrets/generated.env`); sin la segunda no se recuperan las credenciales de las integraciones.
 
-# 3. Copiar la base de datos y el volumen uploads (iconos y claves) del Nimbus actual
-pct exec 113 -- sh -c 'docker exec nimbus-db pg_dump -U nimbus -d nimbus -Fc | docker exec -i nimbus-beta-db pg_restore -U nimbus -d nimbus --clean --if-exists --no-owner'
-pct exec 113 -- docker run --rm -v nimbus_uploads_data:/from:ro -v nimbus-beta_uploads_data:/to alpine sh -c 'cp -a /from/. /to/'
+### De beta a instancia única (17-12-2026)
 
-# 4. Apagar los avisos en el beta, para no recibir cada caída dos veces
-pct exec 113 -- docker exec nimbus-beta-db psql -U nimbus -d nimbus -c "UPDATE webhooks SET enabled = false"
+Los datos del beta se copian a volúmenes nuevos con el nombre definitivo. Los del beta no se tocan hasta el final, así que volver atrás es parar un stack y arrancar el otro. Un comando cada vez, en la Shell del host:
 
-# 5. Arrancar
+```bash
+# 0. Red de seguridad: instantánea del LXC y copia de las dos bases de datos
+pct snapshot 113 antes-nimbus-unico
+pct exec 113 -- sh -c 'docker exec nimbus-beta-db pg_dump -U nimbus -d nimbus -Fc > /root/nimbus-beta.dump'
+pct exec 113 -- sh -c 'docker exec nimbus-db pg_dump -U nimbus -d nimbus -Fc > /root/nimbus-antiguo.dump'
+
+# 1. Parar los dos. Del antiguo se borran también los volúmenes (-v): sus nombres
+#    son los que va a usar el nuevo
+pct exec 113 -- docker compose -f /opt/stacks/nimbus-beta/compose.yaml down
+pct exec 113 -- docker compose -f /opt/stacks/nimbus/docker-compose.yml down -v
+pct exec 113 -- mv /opt/stacks/nimbus /opt/stacks/nimbus-antiguo
+
+# 2. Comprobar que solo quedan los volúmenes del beta. Si sale alguno que empiece
+#    por "nimbus_", parar aquí: es del antiguo y el nuevo lo heredaría
+pct exec 113 -- sh -c 'docker volume ls -q | grep -i nimbus'
+
+# 3. Carpeta nueva con el compose de esta rama y el .env del beta
+curl -fsSL https://raw.githubusercontent.com/IsmaTron/Nimbus/personal/docker-compose.personal.yml -o /root/nimbus-compose.yaml
+pct exec 113 -- mkdir -p /opt/stacks/nimbus
+pct push 113 /root/nimbus-compose.yaml /opt/stacks/nimbus/compose.yaml
+pct exec 113 -- sh -c 'if [ -f /opt/stacks/nimbus-beta/.env ]; then cp -a /opt/stacks/nimbus-beta/.env /opt/stacks/nimbus/.env && sed -i "s#nimbus-beta.home.arpa#nimbus.home.arpa#g" /opt/stacks/nimbus/.env; fi'
+
+# 4. Crear contenedores y volúmenes sin arrancar, y copiar los datos del beta.
+#    La copia de la base de datos se niega si el volumen de destino no está vacío
+pct exec 113 -- docker compose -f /opt/stacks/nimbus/compose.yaml create
+pct exec 113 -- docker run --rm -v nimbus-beta_postgres_data:/from:ro -v nimbus_postgres_data:/to alpine sh -c '[ -z "$(ls -A /to)" ] && cp -a /from/. /to/ && echo copiado || echo "DESTINO NO VACIO: no se ha copiado nada"'
+pct exec 113 -- docker run --rm -v nimbus-beta_uploads_data:/from:ro -v nimbus_uploads_data:/to alpine sh -c 'cp -a /from/. /to/ && echo copiado'
+
+# 5. Arrancar y mirar
+pct exec 113 -- docker compose -f /opt/stacks/nimbus/compose.yaml up -d
+pct exec 113 -- docker compose -f /opt/stacks/nimbus/compose.yaml ps
+```
+
+`nimbus.home.arpa` ya apuntaba en Caddy a `192.168.1.23:3000`, así que no hay que tocar ese bloque. Comprobar en `https://nimbus.home.arpa`: inicio de sesión, pestañas, paneles (Claude, Railway, Proxmox, Trakt) y carátulas.
+
+Volver atrás, si algo falla:
+
+```bash
+pct exec 113 -- docker compose -f /opt/stacks/nimbus/compose.yaml down
 pct exec 113 -- docker compose -f /opt/stacks/nimbus-beta/compose.yaml up -d
 ```
 
-Antes del paso 3, comprueba el nombre del volumen del Nimbus actual con `pct exec 113 -- docker volume ls | grep uploads`.
+Con eso el beta vuelve a `https://nimbus-beta.home.arpa` tal como estaba. El Nimbus antiguo solo vuelve con `pct rollback 113 antes-nimbus-unico`, que deshace también lo demás hecho en el LXC desde la instantánea.
 
-Después: registro A `nimbus-beta` hacia `192.168.1.22` en Technitium y este bloque en `/root/Caddyfile`:
+Después, cuando funcione:
 
-```
-nimbus-beta.home.arpa {
-	import solo_local
-	import sin_tailscale
-	reverse_proxy 192.168.1.23:3002
-}
-```
+- **Caddy:** quitar el bloque `nimbus-beta.home.arpa` de `/root/Caddyfile`, `pct push`, `caddy validate` y `systemctl reload caddy`.
+- **DNS:** borrar el registro `nimbus-beta` en Technitium.
+- **Cliente MCP:** cambiar la dirección a `https://nimbus.home.arpa/mcp`. El token sigue valiendo.
+- **Avisos:** al crear el beta se apagaron sus webhooks; volver a encenderlos en Ajustes si se usaban.
+- **Navegadores y móvil:** hay que iniciar sesión otra vez (la sesión va ligada al nombre) y reinstalar la aplicación desde la dirección nueva.
+- **Tailscale:** `nimbus.home.arpa` no lleva `sin_tailscale`. Lo que antes era un panel de enlaces ahora tiene integraciones y acciones; el acceso de invitado ya excluye lo que entra por Tailscale (`LAN_GUEST_EXCLUDE`).
 
-Actualizar el beta tras una compilación nueva:
+Limpieza, unos días más tarde:
 
 ```bash
-pct exec 113 -- docker compose -f /opt/stacks/nimbus-beta/compose.yaml pull
-pct exec 113 -- docker compose -f /opt/stacks/nimbus-beta/compose.yaml up -d
+pct exec 113 -- docker volume rm nimbus-beta_postgres_data nimbus-beta_uploads_data
+pct exec 113 -- rm -rf /opt/stacks/nimbus-beta /opt/stacks/nimbus-antiguo /root/nimbus-beta.dump /root/nimbus-antiguo.dump
+pct delsnapshot 113 antes-nimbus-unico
 ```
 
 ## Traer los cambios del autor

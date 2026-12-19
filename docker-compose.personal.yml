@@ -1,16 +1,17 @@
-# Nimbus personal (beta) - runs next to the production install
+# Nimbus personal - the only Nimbus of the homelab
 #
-# Own containers, volumes and port (project "nimbus-beta"), so the migrations
-# of this fork never touch the production database. See docs/PERSONAL.md.
+# Project "nimbus": containers nimbus and nimbus-db, port 3000. Until
+# 2026-12-17 this file ran a second install (project "nimbus-beta", port 3002)
+# next to the official image; docs/PERSONAL.md has the move.
 #
-#   docker compose -f compose.yaml up -d     ->  http://<host>:3002
+#   docker compose -f compose.yaml up -d     ->  http://<host>:3000
 
-name: nimbus-beta
+name: nimbus
 
 services:
   db:
     image: turboot/nimbus-postgres:18
-    container_name: nimbus-beta-db
+    container_name: nimbus-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: nimbus
@@ -29,14 +30,14 @@ services:
 
   nimbus:
     image: ghcr.io/ismatron/nimbus:personal
-    container_name: nimbus-beta
+    container_name: nimbus
     restart: unless-stopped
     environment:
       DB_PASSWORD: ${DB_PASSWORD:-nimbus-default-password}
       JWT_SECRET: ${JWT_SECRET:-}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       DB_HOST: db
-      FRONTEND_URL: ${FRONTEND_URL:-https://nimbus-beta.home.arpa}
+      FRONTEND_URL: ${FRONTEND_URL:-https://nimbus.home.arpa}
       # Days a "Remember me" login lasts (1 to 365)
       REMEMBER_ME_DAYS: ${REMEMBER_ME_DAYS:-365}
       # Read-only access without a password from the home network
@@ -53,7 +54,7 @@ services:
       # home CA (https://pve.home.arpa:8006 and the like)
       - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
     ports:
-      - "3002:3000"
+      - "3000:3000"
     depends_on:
       db:
         condition: service_healthy
